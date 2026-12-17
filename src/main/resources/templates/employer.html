@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AbleWork - Employer</title>
+<style>
+:root{--bg:#eef3fb;--card:#fff;--text:#1b2433;--muted:#556074;--primary:#1f5fd6;--on:#fff;--border:#c8d3e4;--ok:#0f7a3b;--err:#b3261e}
+body.hc{--bg:#000;--card:#000;--text:#fff;--muted:#eee;--primary:#ffe600;--on:#000;--border:#fff;--ok:#7dff9b;--err:#ff8a80}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--text)}
+:focus-visible{outline:3px solid #f5a623;outline-offset:2px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:.8rem 1.2rem;background:var(--primary);color:var(--on)}
+header h1{margin:0;font-size:1.3rem;flex:1}
+.btn{border:2px solid var(--on);background:transparent;color:var(--on);border-radius:8px;padding:.4rem .8rem;font-weight:700;cursor:pointer}
+#badge{background:var(--err);color:#fff;border-radius:999px;font-size:.75rem;padding:.05rem .45rem;margin-left:.3rem}
+main{max-width:1000px;margin:1.2rem auto;padding:0 1rem}
+section{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.2rem;margin-bottom:1.2rem}
+h2{margin:0 0 .8rem;font-size:1.2rem}
+label{display:block;font-weight:600;margin:.8rem 0 .25rem}
+input,select,textarea{width:100%;padding:.65rem;border:1.5px solid var(--border);border-radius:8px;font-size:1rem;background:var(--card);color:var(--text);font-family:inherit}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 1rem}
+.checks label{display:inline-flex;align-items:center;gap:.4rem;font-weight:400;margin:.3rem 1rem .3rem 0}
+.checks input{width:auto}
+.primary{background:var(--primary);color:var(--on);border:0;border-radius:9px;padding:.7rem 1.2rem;font-weight:800;cursor:pointer;font-size:1rem;margin-top:1rem}
+.small{border:1.5px solid var(--primary);background:transparent;color:var(--primary);border-radius:7px;padding:.3rem .6rem;font-weight:700;cursor:pointer;margin-right:.3rem}
+.small.del{border-color:var(--err);color:var(--err)}
+.small.yes{border-color:var(--ok);color:var(--ok)}
+.banner{padding:.7rem 1rem;border-radius:9px;font-weight:600;margin-bottom:1rem;border:1.5px solid var(--border)}
+.banner.ok{border-color:var(--ok);color:var(--ok)}.banner.warn{border-color:var(--err);color:var(--err)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:.55rem;border-bottom:1px solid var(--border)}
+#notes{padding:0;list-style:none}#notes li{padding:.4rem 0;border-bottom:1px solid var(--border)}
+#msg,#appMsg{font-weight:600;margin-top:.8rem}
+.done-yes{color:var(--ok);font-weight:700}
+.done-no{color:var(--err);font-weight:700}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+</style>
+<link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+<header>
+  <h1 id="company">AbleWork Employer</h1>
+  <button class="btn" id="bellBtn" aria-label="Notifications, 0 unread">Bell <span id="badge">0</span></button>
+  <button class="btn" onclick="document.body.classList.toggle('hc')">High contrast</button>
+  <button class="btn" onclick="logout()">Logout</button>
+</header>
+<main>
+  <div id="banner" class="banner" role="status"></div>
+
+  <section aria-labelledby="profTitle">
+    <h2 id="profTitle">Company profile</h2>
+    <div class="grid">
+      <div><label for="pCompany">Company name</label><input id="pCompany"></div>
+      <div><label for="pContact">Contact person</label><input id="pContact"></div>
+      <div><label for="pPhone">Phone</label><input id="pPhone" type="tel"></div>
+      <div><label for="pWebsite">website</label><input id="pWebsite" placeholder="https://"></div>
+      <div style="grid-column:1/-1"><label for="pAddress">Address</label><input id="pAddress"></div>
+    </div>
+    <button class="primary" onclick="saveProfile()">Save profile</button>
+    <p id="profMsg" role="status" aria-live="polite" style="font-weight:600"></p>
+  </section>
+
+  <section aria-labelledby="formTitle">
+    <h2 id="formTitle">Post a job</h2>
+    <div class="grid">
+      <div><label for="title">Job title</label><input id="title"></div>
+      <div><label for="category">Category</label>
+        <select id="category"><option>IT</option><option>Education</option><option>Healthcare</option><option>Office work</option><option>Customer support</option><option>Other</option></select></div>
+      <div><label for="workMode">Work mode</label>
+        <select id="workMode"><option value="ONSITE">On-site</option><option value="REMOTE">Remote</option></select></div>
+      <div><label for="location">Location</label><input id="location"></div>
+      <div><label for="salary">Salary per month</label><input id="salary" type="number" min="0"></div>
+      <div><label for="exp">Experience (years)</label><input id="exp" type="number" min="0"></div>
+      <div style="grid-column:1/-1"><label for="skills">Required skills</label><input id="skills"></div>
+    </div>
+
+    <fieldset class="checks" style="border:0;padding:0;margin:0">
+      <legend style="font-weight:600;margin-top:.8rem">Suitable for (select all that apply)</legend>
+      <label><input type="checkbox" name="suit" value="Visual"> Visual</label>
+      <label><input type="checkbox" name="suit" value="Hearing"> Hearing</label>
+      <label><input type="checkbox" name="suit" value="Mobility"> Mobility</label>
+      <label><input type="checkbox" name="suit" value="Speech"> Speech</label>
+      <label><input type="checkbox" name="suit" value="Other"> Other</label>
+    </fieldset>
+
+    <label for="desc">Description</label>
+    <textarea id="desc" rows="4"></textarea>
+    <fieldset class="checks" style="border:0;padding:0;margin:0">
+      <legend style="font-weight:600;margin-top:.8rem">Accommodations you provide</legend>
+      <div id="accList"></div>
+    </fieldset>
+    <button class="primary" id="saveBtn" onclick="saveJob()">Post job</button>
+    <button class="small" id="cancelBtn" onclick="resetForm()" hidden="hidden">Cancel edit</button>
+    <p id="msg" role="status" aria-live="polite"></p>
+  </section>
+
+  <section aria-labelledby="jobsTitle">
+    <h2 id="jobsTitle">My jobs</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Title</th><th>Location</th><th>Mode</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody id="jobRows"></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="appTitle" id="appSection" hidden="hidden">
+    <h2 id="appTitle" tabindex="-1">Applicants</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Name</th><th>Contact</th><th>Disability</th><th>Needs</th><th>Skills</th><th>Status</th></tr></thead>
+      <tbody id="appRows"></tbody>
+    </table></div>
+    <p id="appMsg" role="status" aria-live="polite"></p>
+  </section>
+
+  <section aria-labelledby="noteTitle">
+    <h2 id="noteTitle">Notifications</h2>
+    <ul id="notes"></ul>
+  </section>
+</main>
+
+<script th:inline="none">
+var user = null;
+try { user = JSON.parse(sessionStorage.getItem('ablework-user')); } catch (e) {}
+if (!user || user.role !== 'EMPLOYER') { location.href = 'auth.html'; }
+
+var editingId = null, verified = false;
+function $(id){ return document.getElementById(id); }
+function say(t, bad){ var m=$('msg'); m.textContent=t; m.style.color = bad ? 'var(--err)' : 'var(--ok)'; }
+
+async function api(url, method, body){
+  var res = await fetch(url, { method: method || 'GET',
+    headers: body ? {'Content-Type':'application/json'} : {}, body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 401 || res.status === 403) { location.href = 'auth.html'; return null; }
+  var data = null; try { data = await res.json(); } catch (e) {}
+  return { ok: res.ok, data: data };
+}
+
+async function logout(){
+  try { await fetch('/api/auth/logout', { method:'POST' }); } catch (e) {}
+  sessionStorage.removeItem('ablework-user'); location.href = 'auth.html';
+}
+
+async function loadMe(){
+  var r = await api('/api/employer/me'); if (!r) return;
+  verified = r.data.verified;
+  $('company').textContent = r.data.companyName;
+  var b = $('banner');
+  b.className = 'banner ' + (verified ? 'ok' : 'warn');
+  b.textContent = verified ? 'Your account is approved. You can post jobs.'
+                           : 'Your account is waiting for admin approval. You cannot post jobs yet.';
+}
+
+async function loadAcc(){
+  var list = await (await fetch('/api/accommodations')).json();
+  var box = $('accList'); box.innerHTML = '';
+  list.forEach(function(a){
+    var l = document.createElement('label');
+    var c = document.createElement('input'); c.type='checkbox'; c.value=a.id; c.name='acc';
+    l.appendChild(c); l.appendChild(document.createTextNode(' ' + a.name)); box.appendChild(l);
+  });
+}
+
+// The ticked "Suitable for" boxes as one text, for example "Visual, Hearing"
+function suitableText(){
+  var v = [];
+  document.querySelectorAll('input[name=suit]:checked').forEach(function(c){ v.push(c.value); });
+  return v.join(', ');
+}
+
+function formData(){
+  var ids = []; document.querySelectorAll('input[name=acc]:checked').forEach(function(c){ ids.push(Number(c.value)); });
+  return { title:$('title').value.trim(), description:$('desc').value.trim(), category:$('category').value,
+    suitableFor:suitableText(), location:$('location').value.trim(), workMode:$('workMode').value,
+    salary:$('salary').value ? Number($('salary').value) : null,
+    experienceYears:$('exp').value ? Number($('exp').value) : null,
+    requiredSkills:$('skills').value.trim(), accommodationIds:ids };
+}
+
+async function saveJob(){
+  var d = formData();
+  if (!d.title) { say('Please enter a job title.', true); return; }
+  if (!d.suitableFor) { say('Please select at least one disability type this job is suitable for.', true); return; }
+  var r = editingId ? await api('/api/employer/jobs/' + editingId, 'PUT', d) : await api('/api/employer/jobs', 'POST', d);
+  if (!r) return;
+  if (r.ok) { say(editingId ? 'Job updated. It needs admin approval again.' : 'Job posted. Waiting for admin approval.'); resetForm(); loadJobs(); loadNotes(); loadCount(); }
+  else say((r.data && r.data.error) || 'Could not save the job.', true);
+}
+
+function resetForm(){
+  editingId = null;
+  ['title','desc','location','salary','exp','skills'].forEach(function(i){ $(i).value=''; });
+  document.querySelectorAll('input[name=acc]').forEach(function(c){ c.checked=false; });
+  document.querySelectorAll('input[name=suit]').forEach(function(c){ c.checked=false; });
+  $('formTitle').textContent = 'Post a job'; $('saveBtn').textContent = 'Post job'; $('cancelBtn').hidden = true;
+}
+
+function editJob(j){
+  editingId = j.id;
+  $('title').value=j.title||''; $('desc').value=j.description||''; $('category').value=j.category||'IT';
+  $('workMode').value=j.workMode||'ONSITE';
+  $('location').value=j.location||''; $('salary').value=j.salary||''; $('exp').value=j.experienceYears||'';
+  $('skills').value=j.requiredSkills||'';
+  // Tick the saved types. An old job saved as "Any" starts with every box ticked.
+  var have = String(j.suitableFor || '').split(',').map(function(s){ return s.trim().toLowerCase(); });
+  var all = have.indexOf('any') >= 0;
+  document.querySelectorAll('input[name=suit]').forEach(function(c){
+    c.checked = all || have.indexOf(c.value.toLowerCase()) >= 0;
+  });
+  document.querySelectorAll('input[name=acc]').forEach(function(c){ c.checked = j.accommodationIds.indexOf(Number(c.value)) >= 0; });
+  $('formTitle').textContent = 'Edit job'; $('saveBtn').textContent = 'Save changes'; $('cancelBtn').hidden = false;
+  $('formTitle').scrollIntoView(); $('title').focus();
+}
+
+async function removeJob(j){
+  if (!confirm('Remove "' + j.title + '"? Applicants keep their history.')) return;
+  var r = await api('/api/employer/jobs/' + j.id, 'DELETE'); if (!r) return;
+  say(r.ok ? 'Job removed.' : 'Could not remove the job.', !r.ok); loadJobs();
+}
+
+function cell(tr, t){ var td=document.createElement('td'); td.textContent = (t===null||t===undefined||t==='') ? '-' : t; tr.appendChild(td); return td; }
+function mk(label, cls, aria, fn){ var b=document.createElement('button'); b.className='small '+cls; b.textContent=label; b.setAttribute('aria-label', aria); b.onclick=fn; return b; }
+
+async function loadJobs(){
+  var r = await api('/api/employer/jobs'); if (!r) return;
+  var body = $('jobRows'); body.innerHTML = '';
+  if (!r.data.length) { var tr0=document.createElement('tr'); var td0=cell(tr0,'No jobs yet.'); td0.colSpan=5; body.appendChild(tr0); return; }
+  r.data.forEach(function(j){
+    var tr = document.createElement('tr');
+    cell(tr, j.title); cell(tr, j.location); cell(tr, j.workMode);
+    cell(tr, j.approved ? 'Approved' : 'Waiting for approval');
+    var td = document.createElement('td');
+    td.appendChild(mk('Applicants','','View applicants for '+j.title, function(){ showApplicants(j); }));
+    td.appendChild(mk('Edit','','Edit '+j.title, function(){ editJob(j); }));
+    td.appendChild(mk('Remove','del','Remove '+j.title, function(){ removeJob(j); }));
+    tr.appendChild(td); body.appendChild(tr);
+  });
+}
+
+/* ---------- Applicants: Select or Reject ---------- */
+function statusCell(tr, a, j){
+  var td = document.createElement('td');
+  if (a.status === 'SELECTED') {
+    td.textContent = 'Selected'; td.className = 'done-yes';
+  } else if (a.status === 'REJECTED') {
+    td.textContent = 'Rejected'; td.className = 'done-no';
+  } else {
+    td.appendChild(mk('Select', 'yes', 'Select ' + a.name, function(){ decide(a, j, 'SELECTED'); }));
+    td.appendChild(mk('Reject', 'del', 'Reject ' + a.name, function(){ decide(a, j, 'REJECTED'); }));
+  }
+  tr.appendChild(td);
+}
+
+async function decide(a, j, value){
+  var word = value === 'SELECTED' ? 'Select' : 'Reject';
+  if (!confirm(word + ' ' + a.name + ' for ' + j.title + '? The job seeker will be notified.')) return;
+  var r = await api('/api/employer/applications/' + a.applicationId + '/status?value=' + value, 'PUT');
+  if (!r) return;
+  var m = $('appMsg');
+  if (r.ok) {
+    m.textContent = a.name + ' is ' + (value === 'SELECTED' ? 'selected' : 'rejected') + '. The job seeker has been notified.';
+    m.style.color = 'var(--ok)';
+    showApplicants(j, true);
+  } else {
+    m.textContent = (r.data && r.data.error) || 'Could not update the status.';
+    m.style.color = 'var(--err)';
+  }
+}
+
+// quiet = true when reloading after a decision (do not jump the screen)
+async function showApplicants(j, quiet){
+  var r = await api('/api/employer/jobs/' + j.id + '/applicants'); if (!r) return;
+  $('appSection').hidden = false; $('appTitle').textContent = 'Applicants for ' + j.title;
+  if (!quiet) $('appMsg').textContent = '';
+  var body = $('appRows'); body.innerHTML = '';
+  if (!r.data.length) { var tr0=document.createElement('tr'); var td0=cell(tr0,'No applicants yet.'); td0.colSpan=6; body.appendChild(tr0); }
+  r.data.forEach(function(a){
+    var tr = document.createElement('tr');
+    cell(tr, a.name); cell(tr, (a.email||'') + ' ' + (a.phone||'')); cell(tr, a.disabilityType);
+    cell(tr, a.accommodationNeeds); cell(tr, a.skills);
+    statusCell(tr, a, j);
+    body.appendChild(tr);
+  });
+  if (!quiet) { $('appTitle').focus(); $('appTitle').scrollIntoView(); }
+}
+
+/* ---------- Notifications (bell) ---------- */
+// New (unread) messages are bold. Old ones are normal.
+async function loadNotes(){
+  var r = await api('/api/notifications/' + user.id); if (!r) return;
+  var ul = $('notes'); ul.innerHTML = '';
+  if (!r.data.length) { var l0=document.createElement('li'); l0.textContent='No notifications yet.'; ul.appendChild(l0); return; }
+  r.data.forEach(function(n){ var li=document.createElement('li'); li.textContent=n.message; if(!n.seen) li.style.fontWeight='700'; ul.appendChild(li); });
+}
+async function loadCount(){
+  var r = await api('/api/notifications/' + user.id + '/count'); if (!r) return;
+  $('badge').textContent = r.data.unread; $('bellBtn').setAttribute('aria-label','Notifications, '+r.data.unread+' unread');
+}
+
+// Bell click: show the messages, then mark them all as read
+async function openNotes(){
+  await loadNotes();                                        // new ones still bold on this view
+  await api('/api/notifications/' + user.id + '/read', 'PUT');   // tell the server they are read
+  loadCount();                                              // bell count goes to 0
+  $('noteTitle').tabIndex = -1;
+  $('noteTitle').scrollIntoView();
+  $('noteTitle').focus();
+}
+
+async function loadProfile(){
+  var r = await api('/api/employer/profile'); if (!r) return;
+  var p = r.data;
+  $('pCompany').value = p.companyName || '';
+  $('pContact').value = p.contactPerson || '';
+  $('pPhone').value = p.phone || '';
+  $('pWebsite').value = p.website || '';
+  $('pAddress').value = p.address || '';
+}
+
+async function saveProfile(){
+  var body = { companyName:$('pCompany').value, contactPerson:$('pContact').value,
+               phone:$('pPhone').value, website:$('pWebsite').value, address:$('pAddress').value };
+  var r = await api('/api/employer/profile', 'PUT', body); if (!r) return;
+  var m = $('profMsg');
+  m.style.color = r.ok ? 'var(--ok)' : 'var(--err)';
+  m.textContent = r.ok ? 'Profile saved.' : ((r.data && r.data.error) || 'Could not save the profile.');
+  if (r.ok) { $('company').textContent = $('pCompany').value.trim(); }
+}
+
+loadMe(); loadProfile(); loadAcc(); loadJobs(); loadNotes(); loadCount();
+$('bellBtn').addEventListener('click', openNotes);
+setInterval(loadCount, 30000);
+</script>
+<script src="js/bell.js"></script>
+</body>
+</html>

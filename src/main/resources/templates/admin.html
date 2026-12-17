@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AbleWork - Admin</title>
+<style>
+:root{--bg:#eef3fb;--card:#fff;--text:#1b2433;--muted:#556074;--primary:#1f5fd6;--on:#fff;--border:#c8d3e4;--ok:#0f7a3b;--err:#b3261e}
+body.hc{--bg:#000;--card:#000;--text:#fff;--muted:#eee;--primary:#ffe600;--on:#000;--border:#fff;--ok:#7dff9b;--err:#ff8a80}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--text)}
+:focus-visible{outline:3px solid #f5a623;outline-offset:2px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:.8rem 1.2rem;background:var(--primary);color:var(--on)}
+header h1{margin:0;font-size:1.3rem;flex:1}
+.btn{border:2px solid var(--on);background:transparent;color:var(--on);border-radius:8px;padding:.4rem .8rem;font-weight:700;cursor:pointer;font-size:.95rem}
+main{max-width:980px;margin:1.2rem auto;padding:0 1rem}
+section{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.2rem;margin-bottom:1.2rem}
+h2{margin:0 0 .8rem;font-size:1.2rem}
+.filters button{border:1.5px solid var(--border);background:var(--card);color:var(--text);border-radius:8px;padding:.4rem .8rem;margin-right:.4rem;font-weight:600;cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--primary);color:var(--on);border-color:var(--primary)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:.8rem}
+th,td{text-align:left;padding:.6rem;border-bottom:1px solid var(--border)}
+.act{border:0;border-radius:8px;padding:.4rem .8rem;font-weight:700;cursor:pointer;margin-right:.3rem;color:#fff}
+.ok{background:var(--ok)}.no{background:var(--err)}
+body.hc .act{color:#000}
+.tag{font-weight:700}
+.tag.y{color:var(--ok)}.tag.n{color:var(--err)}
+#status{margin:.6rem 0 0;font-weight:600}
+</style>
+<link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+<header>
+  <h1>AbleWork Admin</h1>
+  <button class="btn" onclick="document.body.classList.toggle('hc')">High contrast</button>
+  <button class="btn" onclick="logout()">Logout</button>
+</header>
+<main>
+  <section aria-labelledby="empTitle">
+    <h2 id="empTitle">Employer approvals</h2>
+    <div class="filters" role="group" aria-label="Filter employers">
+      <button id="f-false" aria-pressed="true" onclick="setFilter('false')">Pending</button>
+      <button id="f-true" aria-pressed="false" onclick="setFilter('true')">Approved</button>
+      <button id="f-all" aria-pressed="false" onclick="setFilter('all')">All</button>
+    </div>
+    <div class="scroll">
+      <table>
+        <caption class="sr" style="position:absolute;left:-999px">Employers</caption>
+        <thead><tr><th>Company</th><th>Email</th><th>Phone</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section aria-labelledby="userTitle">
+    <h2 id="userTitle">Users</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="userRows"></tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="jobTitle">
+    <h2 id="jobTitle">Jobs waiting for approval</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Title</th><th>Company</th><th>Location</th><th>Action</th></tr></thead>
+      <tbody id="jobRows"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<script th:inline="none">
+var user = null;
+try { user = JSON.parse(sessionStorage.getItem('ablework-user')); } catch (e) {}
+if (!user || user.role !== 'ADMIN') { location.href = 'auth.html'; }
+
+var filter = 'false';
+function $(id){ return document.getElementById(id); }
+function say(t){ $('status').textContent = t; }
+
+/* Logout: ends the server session, then clears the browser copy */
+async function logout(){
+  try { await fetch('/api/auth/logout', { method: 'POST' }); } catch (e) {}
+  sessionStorage.removeItem('ablework-user');
+  location.href = 'auth.html';
+}
+
+/* If the session expired (401) or the role is wrong (403), go back to login */
+function checkAuth(res){
+  if (res.status === 401 || res.status === 403) { location.href = 'auth.html'; return false; }
+  return true;
+}
+
+function setFilter(f){
+  filter = f;
+  ['false','true','all'].forEach(function(k){ $('f-'+k).setAttribute('aria-pressed', k===f); });
+  loadEmployers();
+}
+
+async function loadEmployers(){
+  var url = '/api/admin/employers' + (filter === 'all' ? '' : '?verified=' + filter);
+  var res = await fetch(url);
+  if (!checkAuth(res)) return;
+  var list = await res.json();
+  var body = $('rows');
+  body.innerHTML = '';
+  if (!list.length) {
+    var tr = document.createElement('tr'), td = document.createElement('td');
+    td.colSpan = 5; td.textContent = 'No employers to show.';
+    tr.appendChild(td); body.appendChild(tr); return;
+  }
+  list.forEach(function(e){
+    var tr = document.createElement('tr');
+    [e.companyName, e.email, e.phone].forEach(function(v){
+      var td = document.createElement('td'); td.textContent = v || '-'; tr.appendChild(td);
+    });
+    var st = document.createElement('td');
+    var tag = document.createElement('span');
+    tag.className = 'tag ' + (e.verified ? 'y' : 'n');
+    tag.textContent = e.verified ? 'Approved' : 'Pending';
+    st.appendChild(tag); tr.appendChild(st);
+    var act = document.createElement('td');
+    act.appendChild(makeBtn('Approve', 'ok', e, true));
+    act.appendChild(makeBtn('Reject', 'no', e, false));
+    tr.appendChild(act);
+    body.appendChild(tr);
+  });
+}
+
+function makeBtn(label, cls, e, approve){
+  var b = document.createElement('button');
+  b.className = 'act ' + cls;
+  b.textContent = label;
+  b.setAttribute('aria-label', label + ' ' + e.companyName);
+  b.onclick = function(){ decide(e, approve); };
+  return b;
+}
+
+async function decide(e, approve){
+  var res = await fetch('/api/admin/employers/' + e.id + '/decision?approve=' + approve, { method: 'PUT' });
+  if (!checkAuth(res)) return;
+  say(res.ok ? e.companyName + (approve ? ' approved.' : ' rejected.') : 'Something went wrong.');
+  loadEmployers();
+}
+
+/* ---------- Users and jobs ---------- */
+
+function cell(tr, text){
+  var td = document.createElement('td');
+  td.textContent = text || '-';
+  tr.appendChild(td);
+}
+
+function btn(label, cls, aria, fn){
+  var b = document.createElement('button');
+  b.className = 'act ' + cls;
+  b.textContent = label;
+  b.setAttribute('aria-label', aria);
+  b.onclick = fn;
+  return b;
+}
+
+async function loadUsers(){
+  var res = await fetch('/api/admin/users');
+  if (!checkAuth(res)) return;
+  if (!res.ok) return;
+  var list = await res.json();
+  var body = $('userRows'); body.innerHTML = '';
+  list.forEach(function(u){
+    var tr = document.createElement('tr');
+    cell(tr, u.email); cell(tr, u.role); cell(tr, u.enabled ? 'Active' : 'Disabled');
+    var td = document.createElement('td');
+    if (u.role !== 'ADMIN') {
+      td.appendChild(btn(u.enabled ? 'Disable' : 'Enable', u.enabled ? 'no' : 'ok',
+        (u.enabled ? 'Disable ' : 'Enable ') + u.email,
+        async function(){
+          var r = await fetch('/api/admin/users/' + u.id + '/enabled?value=' + (!u.enabled), { method: 'PUT' });
+          if (!checkAuth(r)) return;
+          loadUsers();
+        }));
+    }
+    tr.appendChild(td); body.appendChild(tr);
+  });
+}
+
+async function loadJobs(){
+  var res = await fetch('/api/admin/jobs?approved=false');
+  if (!checkAuth(res)) return;
+  if (!res.ok) return;
+  var list = await res.json();
+  var body = $('jobRows'); body.innerHTML = '';
+  if (!list.length) {
+    var tr0 = document.createElement('tr'), td0 = document.createElement('td');
+    td0.colSpan = 4; td0.textContent = 'No jobs waiting.';
+    tr0.appendChild(td0); body.appendChild(tr0); return;
+  }
+  list.forEach(function(j){
+    var tr = document.createElement('tr');
+    cell(tr, j.title); cell(tr, j.company); cell(tr, j.location);
+    var td = document.createElement('td');
+    [['Approve','ok',true],['Reject','no',false]].forEach(function(a){
+      td.appendChild(btn(a[0], a[1], a[0] + ' ' + j.title, async function(){
+        var r = await fetch('/api/admin/jobs/' + j.id + '/decision?approve=' + a[2], { method: 'PUT' });
+        if (!checkAuth(r)) return;
+        loadJobs();
+      }));
+    });
+    tr.appendChild(td); body.appendChild(tr);
+  });
+}
+
+loadEmployers(); loadUsers(); loadJobs();
+</script>
+</body>
+</html>

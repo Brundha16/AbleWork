@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AbleWork - Sign in or Register</title>
+<style>
+:root{--bg:#eef3fb;--card:#fff;--text:#1b2433;--muted:#556074;--primary:#1f5fd6;--primary-d:#16409a;--on-primary:#fff;--border:#c8d3e4;--ok:#0f7a3b;--err:#b3261e;--panel1:#16409a;--panel2:#2b7de9}
+body.hc{--bg:#000;--card:#000;--text:#fff;--muted:#eee;--primary:#ffe600;--primary-d:#fff;--on-primary:#000;--border:#fff;--ok:#7dff9b;--err:#ff8a80;--panel1:#000;--panel2:#000}
+*{box-sizing:border-box}
+html{font-size:100%}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+.skip{position:absolute;left:-999px;top:0;background:var(--primary);color:var(--on-primary);padding:.6rem 1rem;z-index:10}
+.skip:focus{left:0}
+:focus-visible{outline:3px solid #f5a623;outline-offset:2px}
+body.hc :focus-visible{outline-color:#00e5ff}
+.topbar{display:flex;justify-content:flex-end;align-items:center;gap:.5rem;padding:.6rem 1.2rem;background:var(--card);border-bottom:1px solid var(--border)}
+.topbar span{color:var(--muted);font-size:.85rem;margin-right:.3rem}
+.tool{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:8px;padding:.35rem .7rem;font-size:.9rem;cursor:pointer;font-weight:600}
+.tool:hover{border-color:var(--primary)}
+.wrap{display:grid;grid-template-columns:1.05fr 1fr;min-height:calc(100vh - 52px)}
+.brand{background:linear-gradient(145deg,var(--panel1),var(--panel2));color:#fff;padding:3rem 3rem;display:flex;flex-direction:column;justify-content:center}
+body.hc .brand{border-right:2px solid #fff}
+.logo{display:flex;align-items:center;gap:.7rem;font-size:1.9rem;font-weight:800}
+.logo i{width:46px;height:46px;border-radius:12px;background:#fff;color:var(--panel1);display:grid;place-items:center;font-style:normal;font-weight:800}
+.brand h2{font-size:2rem;line-height:1.25;margin:2rem 0 .8rem}
+.brand p{opacity:.92;max-width:34ch}
+.brand ul{list-style:none;padding:0;margin:1.6rem 0 0}
+.brand li{margin:.7rem 0;padding-left:1.8rem;position:relative}
+.brand li::before{content:"\2713";position:absolute;left:0;font-weight:800}
+.panel{display:flex;align-items:center;justify-content:center;padding:2rem 1.2rem}
+.card{width:100%;max-width:460px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.8rem;box-shadow:0 10px 30px rgba(20,40,90,.10)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:1.4rem}
+.tab{border:0;background:transparent;color:var(--text);padding:.65rem;border-radius:7px;font-size:1rem;font-weight:700;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--primary);color:var(--on-primary)}
+h1{font-size:1.5rem;margin:0 0 .2rem}
+.sub{color:var(--muted);margin:0 0 1.2rem}
+label{display:block;font-weight:600;margin:.9rem 0 .3rem}
+input[type=text],input[type=email],input[type=password],input[type=tel],select{width:100%;padding:.75rem .85rem;border:1.5px solid var(--border);border-radius:9px;font-size:1rem;background:var(--card);color:var(--text)}
+input:focus,select:focus{border-color:var(--primary)}
+.chk{display:inline-flex;align-items:center;gap:.4rem;font-weight:400;margin:.3rem 1rem .3rem 0}
+.chk input{width:auto}
+.pw{position:relative}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;color:var(--primary);font-weight:700;cursor:pointer;padding:.4rem .6rem}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin-top:.3rem}
+.roles input{position:absolute;opacity:0}
+.roles label{margin:0;border:1.5px solid var(--border);border-radius:10px;padding:.8rem;text-align:center;cursor:pointer;font-weight:700}
+.roles small{display:block;font-weight:400;color:var(--muted)}
+.roles input:checked+label{border-color:var(--primary);box-shadow:inset 0 0 0 2px var(--primary)}
+.roles input:focus-visible+label{outline:3px solid #f5a623;outline-offset:2px}
+.go{width:100%;margin-top:1.3rem;padding:.85rem;border:0;border-radius:10px;background:var(--primary);color:var(--on-primary);font-size:1.05rem;font-weight:800;cursor:pointer}
+.go:hover{background:var(--primary-d);color:var(--on-primary)}
+body.hc .go:hover{background:#fff}
+.go:disabled{opacity:.6;cursor:wait}
+.msg{margin-top:1rem;padding:.7rem .9rem;border-radius:9px;font-weight:600;display:none}
+.msg.show{display:block}
+.msg.ok{border:1.5px solid var(--ok);color:var(--ok)}
+.msg.err{border:1.5px solid var(--err);color:var(--err)}
+.switch{text-align:center;color:var(--muted);margin:1.1rem 0 0}
+.switch button{border:0;background:none;color:var(--primary);font-weight:700;cursor:pointer;font-size:1rem}
+[hidden]{display:none!important}
+.botbtn{position:fixed;right:1rem;bottom:1rem;z-index:60;border:0;border-radius:999px;background:var(--primary);color:var(--on-primary);font-size:1.05rem;font-weight:800;padding:.8rem 1.3rem;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+body.hc .botbtn{border:2px solid #fff}
+#botPanel{position:fixed;right:1rem;bottom:4.8rem;width:min(390px,92vw);max-height:80vh;overflow:auto;z-index:60;background:var(--card);color:var(--text);border:2px solid var(--primary);border-radius:14px;padding:1rem;box-shadow:0 4px 18px rgba(0,0,0,.4)}
+.bot-h{margin:0 0 .3rem;font-size:1.2rem}
+#botState{font-weight:600;margin:.2rem 0 .5rem}
+.bot-go{margin-top:.2rem}
+#botLog{max-height:180px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:.4rem;margin:.6rem 0}
+#botLog p{margin:.2rem 0}
+.bot-check{display:flex;align-items:center;gap:.5rem;font-weight:600}
+.bot-check input{width:auto}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}.brand{padding:2rem 1.5rem}.brand h2{font-size:1.5rem;margin-top:1rem}.brand ul{display:none}}
+</style>
+<link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<button id="botBtn" class="botbtn" aria-expanded="false" aria-controls="botPanel" aria-label="AbleBot voice assistant. Press Enter to open it, or press Alt and B to start talking." onclick="toggleBot()">AbleBot</button>
+
+<div class="topbar" role="toolbar" aria-label="Accessibility options">
+  <span>Accessibility</span>
+  <button class="tool" onclick="fontSize(-10)" aria-label="Decrease text size">A-</button>
+  <button class="tool" onclick="fontSize(10)" aria-label="Increase text size">A+</button>
+  <button class="tool" id="hcBtn" onclick="toggleContrast()" aria-pressed="false">High contrast</button>
+</div>
+
+<div class="wrap">
+  <section class="brand" aria-label="About AbleWork">
+    <div class="logo"><i aria-hidden="true">A</i> AbleWork</div>
+    <h2>Find work that fits your abilities.</h2>
+    <p>A job portal built for people with disabilities and the employers who want to hire them.</p>
+    <ul>
+      <li>Filter jobs by ability and workplace accommodations</li>
+      <li>Voice assistant guides you step by step</li>
+      <li>Track every application in real time</li>
+    </ul>
+  </section>
+
+  <main class="panel" id="main">
+    <div class="card">
+      <div class="tabs" role="tablist" aria-label="Choose login or register">
+        <button class="tab" role="tab" id="tab-login" aria-controls="login-panel" aria-selected="true" onclick="showTab('login')">Login</button>
+        <button class="tab" role="tab" id="tab-register" aria-controls="register-panel" aria-selected="false" tabindex="-1" onclick="showTab('register')">Register</button>
+      </div>
+
+      <div id="login-panel" role="tabpanel" aria-labelledby="tab-login">
+        <h1>Welcome back</h1>
+        <p class="sub">Sign in to continue.</p>
+        <label for="lemail">Email address</label>
+        <input id="lemail" type="email" autocomplete="email">
+        <label for="lpass">Password</label>
+        <div class="pw">
+          <input id="lpass" type="password" autocomplete="current-password">
+          <button type="button" onclick="togglePw('lpass',this)" aria-label="Show password">Show</button>
+        </div>
+        <button class="go" id="loginBtn" onclick="login()">Login</button>
+        <p class="switch"><button onclick="showTab('forgot')">Forgot password?</button></p>
+        <p class="switch">New here? <button onclick="showTab('register')">Create an account</button></p>
+      </div>
+
+      <div id="register-panel" role="tabpanel" aria-labelledby="tab-register" hidden>
+        <h1>Create your account</h1>
+        <p class="sub">It only takes a minute.</p>
+        <fieldset style="border:0;padding:0;margin:0">
+          <legend style="font-weight:600">I am a</legend>
+          <div class="roles">
+            <input type="radio" name="role" id="r-seeker" value="JOB_SEEKER" checked onchange="roleChanged()">
+            <label for="r-seeker">Job Seeker<small>Looking for work</small></label>
+            <input type="radio" name="role" id="r-emp" value="EMPLOYER" onchange="roleChanged()">
+            <label for="r-emp">Employer<small>Hiring talent</small></label>
+          </div>
+        </fieldset>
+        <label for="rname" id="rnameLabel">Full name</label>
+        <input id="rname" type="text" autocomplete="name">
+        <label for="remail">Email address</label>
+        <input id="remail" type="email" autocomplete="email">
+        <label for="rphone">Phone number</label>
+        <input id="rphone" type="tel" autocomplete="tel">
+
+        <div id="seekerFields">
+          <fieldset style="border:0;padding:0;margin:.9rem 0 0">
+            <legend style="font-weight:600">Disability type (select all that apply)</legend>
+            <label class="chk"><input type="checkbox" name="rdis" value="Visual"> Visual</label>
+            <label class="chk"><input type="checkbox" name="rdis" value="Hearing"> Hearing</label>
+            <label class="chk"><input type="checkbox" name="rdis" value="Mobility"> Mobility</label>
+            <label class="chk"><input type="checkbox" name="rdis" value="Speech"> Speech</label>
+            <label class="chk"><input type="checkbox" name="rdis" value="Other"> Other</label>
+          </fieldset>
+          <label for="racc">Accommodation needs</label>
+          <input id="racc" type="text" placeholder="For example: screen reader, wheelchair access">
+          <label for="redu">Education</label>
+          <input id="redu" type="text" placeholder="For example: Degree, Diploma, 12th">
+          <label for="rskl">Skills (separate with commas)</label>
+          <input id="rskl" type="text" placeholder="For example: typing, customer service">
+        </div>
+
+        <label for="rpass">Password (at least 6 characters)</label>
+        <div class="pw">
+          <input id="rpass" type="password" autocomplete="new-password">
+          <button type="button" onclick="togglePw('rpass',this)" aria-label="Show password">Show</button>
+        </div>
+        <button class="go" id="regBtn" onclick="register()">Create account</button>
+        <p class="switch">Already registered? <button onclick="showTab('login')">Login</button></p>
+      </div>
+
+      <div id="forgot-panel" role="tabpanel" aria-label="Reset password" hidden>
+        <h1>Reset password</h1>
+        <p class="sub">Enter your email and the phone number you registered with.</p>
+        <label for="femail">Email address</label>
+        <input id="femail" type="email" autocomplete="email">
+        <label for="fphone">Phone number</label>
+        <input id="fphone" type="tel" autocomplete="tel">
+        <label for="fpass">New password (at least 6 characters)</label>
+        <div class="pw">
+          <input id="fpass" type="password" autocomplete="new-password">
+          <button type="button" onclick="togglePw('fpass',this)" aria-label="Show password">Show</button>
+        </div>
+        <button class="go" id="forgotBtn" onclick="forgot()">Change password</button>
+        <p class="switch"><button onclick="showTab('login')">Back to login</button></p>
+      </div>
+
+      <div id="msg" class="msg" role="status" aria-live="polite"></div>
+    </div>
+  </main>
+</div>
+
+<div id="botPanel" role="region" aria-label="AbleBot voice assistant" hidden>
+  <h2 class="bot-h">AbleBot</h2>
+  <p id="botState" role="status" aria-live="polite">AbleBot is off. Press Alt + B to start talking.</p>
+  <button id="micBtn" class="go bot-go" onclick="toggleTalk()">Start talking (Alt + B)</button>
+  <div id="botLog" role="log" aria-live="off"></div>
+  <label for="botText">Or type to AbleBot and press Enter</label>
+  <input id="botText" type="text" placeholder="For example: I want to log in" onkeydown="if(event.key==='Enter'){botType();}">
+  <label class="bot-check"><input type="checkbox" id="botSpeak" checked onchange="$('botLog').setAttribute('aria-live', this.checked ? 'off' : 'polite')"> Speak replies aloud</label>
+</div>
+
+<script>
+  var size = 100;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function showTab(name) {
+    var login = name === 'login', reg = name === 'register';
+    $('login-panel').hidden = !login;
+    $('register-panel').hidden = !reg;
+    $('forgot-panel').hidden = name !== 'forgot';
+    $('tab-login').setAttribute('aria-selected', login);
+    $('tab-register').setAttribute('aria-selected', reg);
+    $('tab-login').tabIndex = login ? 0 : -1;
+    $('tab-register').tabIndex = reg ? 0 : -1;
+    message('', '');
+  }
+  document.querySelector('.tabs').addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      var next = $('tab-login').getAttribute('aria-selected') === 'true' ? 'register' : 'login';
+      showTab(next);
+      $('tab-' + next).focus();
+    }
+  });
+
+  function roleChanged() {
+    var emp = $('r-emp').checked;
+    $('rnameLabel').textContent = emp ? 'Company name' : 'Full name';
+    $('seekerFields').hidden = emp;
+  }
+
+  function togglePw(id, btn) {
+    var f = $(id), show = f.type === 'password';
+    f.type = show ? 'text' : 'password';
+    btn.textContent = show ? 'Hide' : 'Show';
+    btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  }
+
+  function fontSize(change) {
+    size = Math.min(150, Math.max(80, size + change));
+    document.documentElement.style.fontSize = size + '%';
+  }
+
+  function toggleContrast() {
+    var on = document.body.classList.toggle('hc');
+    $('hcBtn').setAttribute('aria-pressed', on);
+    try { localStorage.setItem('ablework-hc', on ? '1' : '0'); } catch (e) {}
+  }
+  try {
+    if (localStorage.getItem('ablework-hc') === '1') {
+      document.body.classList.add('hc');
+      $('hcBtn').setAttribute('aria-pressed', 'true');
+    }
+  } catch (e) {}
+
+  function message(text, type) {
+    var m = $('msg');
+    m.textContent = text;
+    m.className = 'msg' + (text ? ' show ' + type : '');
+  }
+
+  async function send(url, data, btn) {
+    btn.disabled = true;
+    message('Please wait...', 'ok');
+    try {
+      var res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      var body = await res.json();
+      btn.disabled = false;
+      return { ok: res.ok, body: body };
+    } catch (e) {
+      btn.disabled = false;
+      message('Cannot reach the server. Please try again.', 'err');
+      return null;
+    }
+  }
+
+  async function login() {
+    var email = $('lemail').value.trim().toLowerCase(), pass = $('lpass').value;
+    if (!email || !pass) { message('Please enter your email and password.', 'err'); return; }
+    var r = await send('/api/auth/login', { email: email, password: pass }, $('loginBtn'));
+    if (!r) return;
+    if (r.ok) {
+      try { sessionStorage.setItem('ablework-user', JSON.stringify(r.body)); } catch (e) {}
+      message('Login successful. Welcome, ' + r.body.email + ' (' + r.body.role + ').', 'ok');
+
+      var pages = { ADMIN: 'admin.html', EMPLOYER: 'employer.html', JOB_SEEKER: 'seeker.html' };
+      var target = pages[r.body.role];
+      if (target) {
+        setTimeout(function () { location.href = target; }, 600);
+      }
+    } else {
+      message(r.body.error || 'Login failed.', 'err');
+    }
+  }
+
+  // The ticked disability types as one text, for example "Visual, Hearing"
+  function disabilityText() {
+    var v = [];
+    document.querySelectorAll('input[name=rdis]:checked').forEach(function (c) { v.push(c.value); });
+    return v.join(', ');
+  }
+
+  async function register() {
+    var role = document.querySelector('input[name=role]:checked').value;
+    var seeker = role === 'JOB_SEEKER';
+    var data = {
+      name: $('rname').value.trim(),
+      email: $('remail').value.trim().toLowerCase(),
+      phone: $('rphone').value.trim(),
+      password: $('rpass').value,
+      role: role,
+      disabilityType: seeker ? disabilityText() : '',
+      accommodationNeeds: seeker ? $('racc').value.trim() : '',
+      education: seeker ? $('redu').value.trim() : '',
+      skills: seeker ? $('rskl').value.trim() : ''
+    };
+    if (!data.name || !data.email || !data.password) { message('Please fill in name, email and password.', 'err'); return; }
+    if (data.password.length < 6) { message('Password must be at least 6 characters.', 'err'); return; }
+    var r = await send('/api/auth/register', data, $('regBtn'));
+    if (!r) return;
+    if (r.ok) {
+      showTab('login');
+      $('lemail').value = data.email;
+      message('Account created. Please login.', 'ok');
+    } else {
+      message(r.body.error || 'Registration failed.', 'err');
+    }
+  }
+
+  async function forgot() {
+    var d = {
+      email: $('femail').value.trim().toLowerCase(),
+      phone: $('fphone').value.trim(),
+      newPassword: $('fpass').value
+    };
+    if (!d.email || !d.phone || !d.newPassword) { message('Please fill all three boxes.', 'err'); return; }
+    if (d.newPassword.length < 6) { message('Password must be at least 6 characters.', 'err'); return; }
+    var r = await send('/api/auth/forgot-password', d, $('forgotBtn'));
+    if (!r) return;
+    if (r.ok) {
+      showTab('login');
+      $('lemail').value = d.email;
+      message('Password changed. Please login.', 'ok');
+    } else {
+      message(r.body.error || 'Could not reset the password.', 'err');
+    }
+  }
+</script>
+
+<script th:inline="none">
+/* =====================================================
+   AbleBot - conversational voice assistant (login page)
+   The AI (Gemini) only chats. Email, phone and password
+   are collected here in the browser and sent straight to
+   /api/auth/register, /api/auth/login and
+   /api/auth/forgot-password.
+   ===================================================== */
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var rec = null, talking = false, looping = false, busy = false, introDone = false;
+var waiter = null, speakId = 0, lastSaid = '', convo = [];
+var autoDone = false;
+var YES = /^(yes|yeah|yep|yup|correct|right|confirm|ok|okay|sure)/;
+
+function el(tag, text){ var e = document.createElement(tag); if (text) e.textContent = text; return e; }
+
+if (SR) {
+  rec = new SR();
+  rec.lang = 'en-IN';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  rec.onresult = function(e){ deliver(e.results[0][0].transcript); };
+  rec.onerror = function(e){
+    if (e.error === 'no-speech' || e.error === 'aborted') { deliver(''); return; }
+    if (waiter) { var w = waiter; waiter = null; $('botText').type = 'text'; w.rej('mic:' + e.error); }
+  };
+  rec.onend = function(){ deliver(''); };
+}
+
+function addLog(who, text){
+  var p = el('p');
+  p.appendChild(el('strong', who + ': '));
+  p.appendChild(document.createTextNode(text));
+  $('botLog').appendChild(p);
+  $('botLog').scrollTop = $('botLog').scrollHeight;
+}
+
+// Speak a text. Resolves when the speech has finished.
+function say(text){
+  addLog('AbleBot', text);
+  lastSaid = text;
+  var myId = ++speakId;
+  return new Promise(function(res){
+    if (!$('botSpeak').checked || !window.speechSynthesis) { res(); return; }
+    speechSynthesis.cancel();
+    var parts = text.match(/[^.!?\n]+[.!?]*/g) || [text];
+    var i = 0;
+    function next(){
+      if (myId !== speakId || i >= parts.length) { res(); return; }
+      var s = parts[i++].trim();
+      if (!s) { next(); return; }
+      var u = new SpeechSynthesisUtterance(s);
+      u.lang = 'en-IN';
+      u.onend = next; u.onerror = next;
+      speechSynthesis.speak(u);
+    }
+    setTimeout(next, 150);
+  });
+}
+
+// typed = true when the text was typed in the box (not spoken).
+// A typed secret (password) is marked with \u0001 so it is used exactly as typed.
+function deliver(t, typed){
+  if (!waiter) return;
+  var w = waiter; waiter = null;
+  $('botText').type = 'text';
+  if (t) addLog('You', w.secret ? '(hidden)' : t);
+  w.res((typed && w.secret && t) ? '\u0001' + t : t);
+}
+function abortWaiter(){
+  if (waiter) { var w = waiter; waiter = null; $('botText').type = 'text'; w.rej('cancel'); }
+}
+
+// Wait for one spoken (or typed) answer. Resolves '' when nothing was heard.
+function listenOnce(secret){
+  return new Promise(function(res, rej){
+    waiter = { res: res, rej: rej, secret: !!secret };
+    if (secret) $('botText').type = 'password';
+    if (rec && talking) {
+      try { rec.start(); } catch (e) { setTimeout(function(){ try { rec.start(); } catch (e2) {} }, 400); }
+    }
+  });
+}
+
+/* ---------- Panel, start and stop ---------- */
+function openBot(){
+  var p = $('botPanel');
+  if (p.hidden) { p.hidden = false; $('botBtn').setAttribute('aria-expanded', 'true'); }
+}
+function toggleBot(){
+  var p = $('botPanel'), open = p.hidden;
+  p.hidden = !open;
+  $('botBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) $('micBtn').focus();
+  else if (talking) stopTalk();
+}
+function updateUi(){
+  var b = $('micBtn');
+  b.textContent = talking ? 'Stop talking (Alt + B)' : 'Start talking (Alt + B)';
+  b.setAttribute('aria-label', talking ? 'Stop AbleBot. Press Enter or Space.' : 'Start talking to AbleBot. Press Enter or Space.');
+  $('botState').textContent = talking ? 'AbleBot is on. Speak after it finishes talking.' : 'AbleBot is off. Press Alt + B to start talking.';
+}
+function stopTalk(){
+  talking = false; updateUi();
+  speakId++;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  if (rec) { try { rec.stop(); } catch (e) {} }
+  abortWaiter();
+}
+async function startTalk(){
+  if (talking) return;
+  autoDone = true;
+  talking = true; updateUi();
+  if (!introDone) {
+    introDone = true;
+    await say('Welcome to AbleWork. I am AbleBot, your voice assistant. I can tell you about AbleWork, create an account for you, log you in, or reset a forgotten password. Just talk to me like you would talk to a person. If you would rather type, just use the form on the page, and I will stay quiet. What would you like to do?');
+  } else {
+    await say('I am listening.');
+  }
+  loop();
+}
+function toggleTalk(){ if (talking) { stopTalk(); say('AbleBot is off.'); } else { startTalk(); } }
+
+async function micProblem(e){
+  talking = false; updateUi();
+  var code = String(e).replace('mic:', '');
+  var msg = 'I could not use the microphone.';
+  if (code === 'not-allowed' || code === 'service-not-allowed') msg = 'The microphone is blocked. Please ask a helper to allow the microphone for this site in the browser settings. You can still type in the AbleBot box.';
+  else if (code === 'network') msg = 'Voice recognition needs an internet connection. Please check the connection, then press Alt and B to start again.';
+  else if (code === 'audio-capture') msg = 'I cannot find a microphone on this computer.';
+  await say(msg);
+}
+
+// Conversation loop: listen, answer, listen again
+async function loop(){
+  if (looping) return;
+  looping = true;
+  var idle = 0;
+  while (talking) {
+    var t = '';
+    try { t = await listenOnce(); }
+    catch (e) { if (e === 'cancel') continue; await micProblem(e); break; }
+    if (!talking) break;
+    if (!t) {
+      idle++;
+      if (idle === 3) await say('I am still here. You can say log in, or register, or forgot password, or ask me about AbleWork. Say stop to switch me off.');
+      if (idle >= 6) { stopTalk(); await say('I will switch off now. Press Alt and B when you want me again.'); break; }
+      continue;
+    }
+    idle = 0;
+    await converse(t);
+  }
+  looping = false;
+}
+
+function botType(){
+  var v = $('botText').value.trim();
+  if (!v) return;
+  $('botText').value = '';
+  if (waiter) { deliver(v, true); return; }
+  if (busy) { addLog('AbleBot', 'Please wait a moment.'); return; }
+  addLog('You', v);
+  converse(v);
+}
+
+document.addEventListener('keydown', function(e){
+  if (e.altKey && e.key.toLowerCase() === 'b') {
+    e.preventDefault();
+    if (talking) { stopTalk(); say('AbleBot is off.'); }
+    else { openBot(); startTalk(); }
+  } else if (e.key === 'Escape') {
+    speakId++; if (window.speechSynthesis) speechSynthesis.cancel();
+  }
+});
+
+/* ---------- Talking with the AI ---------- */
+async function askAI(text){
+  try {
+    var res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: convo.concat([{ role: 'user', text: text }]) })
+    });
+    if (!res.ok) return null;
+    var d = await res.json();
+    return { reply: d.reply, action: d.action || 'none' };
+  } catch (e) { return null; }
+}
+
+// Used only when the AI cannot be reached
+function localIntent(t){
+  if (/forgot|reset.*password|lost.*password|change.*password/.test(t)) return { reply: 'Sure, let us reset your password.', action: 'start_forgot' };
+  if (/log ?in|sign ?in/.test(t)) return { reply: 'Sure, let us log you in.', action: 'start_login' };
+  if (/register|sign ?up|create.*account|new here|new user|join/.test(t)) return { reply: 'Sure, let us create your account.', action: 'start_register' };
+  return { reply: 'I cannot think right now. You can say log in, or register, or forgot password.', action: 'none' };
+}
+
+async function converse(text){
+  busy = true;
+  try {
+    var t = text.toLowerCase().replace(/[.,!?]/g, '').trim();
+    if (/^(stop|pause|goodbye|bye|quit|switch off|turn off)\b/.test(t)) {
+      stopTalk();
+      await say('Okay, goodbye. Press Alt and B when you want me again.');
+      return;
+    }
+    if (/^(repeat|say that again|what did you say)/.test(t)) { await say(lastSaid); return; }
+
+    var out = await askAI(text);
+    if (!out) out = localIntent(t);
+    convo.push({ role: 'user', text: text });
+    convo.push({ role: 'model', text: out.reply });
+    if (convo.length > 12) convo = convo.slice(-12);
+    await say(out.reply);
+
+    if (out.action === 'start_login') await botLogin();
+    else if (out.action === 'start_register') await botRegister();
+    else if (out.action === 'start_forgot') await botForgot();
+  } catch (e) {
+    if (e === 'cancel') { await say('Okay, cancelled.'); }
+    else if (typeof e === 'string' && e.indexOf('mic:') === 0) { await micProblem(e); }
+    else { console.error(e); await say('Sorry, something went wrong. Please try again.'); }
+  } finally { busy = false; }
+}
+
+/* ---------- Helpers for questions ---------- */
+async function ask(q){
+  for (var i = 0; i < 3; i++) {
+    await say(i === 0 ? q : 'I did not hear you. ' + q);
+    var t = await listenOnce();
+    if (t) return t;
+  }
+  return '';
+}
+
+// Ask one question, read the answer back (and spell it if asked),
+// and repeat until the user says yes.
+async function askField(q, o){
+  o = o || {};
+  while (true) {
+    var a = await ask(q);
+    if (!a) { await say('I could not hear an answer, so I will skip this.'); return ''; }
+    var low = a.toLowerCase().replace(/[.,!?]/g, '').trim();
+    if (/^cancel/.test(low)) throw 'cancel';
+    if (/^skip/.test(low)) return '';
+    var v = o.clean ? o.clean(a) : a.trim();
+    if (o.valid && !o.valid(v)) { await say(o.invalid || 'That does not look right.'); continue; }
+    var shown = o.read ? o.read(v) : v;
+    await say('I heard: ' + shown + '.');
+    var ok = null;
+    while (ok === null) {
+      if (o.spell) await say('Spelled letter by letter: ' + o.spell(v) + '.');
+      await say(o.spell
+        ? 'Is that correct? Say yes or no. Say spell to hear the spelling again.'
+        : 'Is that correct? Say yes or no. Say repeat to hear it again.');
+      var c = (await listenOnce()).toLowerCase().replace(/[.,!?]/g, '').trim();
+      if (YES.test(c)) ok = true;
+      else if (/^cancel/.test(c)) throw 'cancel';
+      else if (/^(spell|repeat|again)/.test(c)) {
+        ok = null;
+        if (!o.spell) await say('I heard: ' + shown + '.');
+      }
+      else ok = false;
+    }
+    if (ok) return v;
+    await say('Okay, let us try again.');
+  }
+}
+
+// Spell a text letter by letter so a blind user can check it
+function spellOut(v){
+  var NAMES = { '.':'dot', '_':'underscore', '-':'dash', '@':'at', ' ':'space', ',':'comma', "'":'apostrophe' };
+  return v.split('').map(function(c){
+    if (NAMES[c]) return NAMES[c];
+    return c.toUpperCase();
+  }).join(', ');
+}
+
+// Emails are always lowercase
+function normEmail(a){
+  var s = a.toLowerCase().trim();
+  s = s.replace(/\s+at the rate( of)?\s+/g, '@').replace(/\s+at\s+/g, '@')
+       .replace(/\s+dot\s+/g, '.').replace(/\s+underscore\s+/g, '_')
+       .replace(/\s+(dash|hyphen|minus)\s+/g, '-').replace(/\s+/g, '');
+  return s.replace(/[.,!?]+$/, '').toLowerCase();
+}
+function spokenEmail(e){
+  return e.replace(/@/g, ' at ').replace(/\./g, ' dot ').replace(/_/g, ' underscore ').replace(/-/g, ' dash ');
+}
+var EMAIL_OPTS = {
+  clean: normEmail,
+  valid: function(v){ return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v); },
+  invalid: 'That does not look like an email address. Please say it again, like john, at, gmail, dot, com.',
+  read: spokenEmail,
+  spell: spellOut
+};
+
+// Spoken letters and digits to characters
+var SPOKEN = {
+  zero:'0', one:'1', won:'1', two:'2', 'to':'2', too:'2', three:'3', four:'4', 'for':'4', five:'5', six:'6', seven:'7', eight:'8', ate:'8', nine:'9',
+  bee:'b', be:'b', see:'c', sea:'c', cee:'c', dee:'d', ee:'e', eff:'f', gee:'g', aitch:'h', eye:'i', jay:'j', kay:'k', el:'l', ell:'l', em:'m', en:'n', oh:'o',
+  pee:'p', queue:'q', cue:'q', are:'r', ess:'s', tea:'t', tee:'t', you:'u', vee:'v', ex:'x', why:'y', zee:'z', zed:'z',
+  dot:'.', underscore:'_', dash:'-', hyphen:'-', hash:'#', star:'*', dollar:'$', exclamation:'!', at:'@',
+  percent:'%', ampersand:'&', plus:'+', equals:'=', slash:'/', question:'?', tilde:'~', caret:'^', comma:',', colon:':', semicolon:';'
+};
+
+var PHONE_OPTS = {
+  clean: function(a){
+    var out = '';
+    a.toLowerCase().replace(/[.,!?]/g, ' ').split(/\s+/).forEach(function(tk){
+      if (/^\d+$/.test(tk)) out += tk;
+      else if (Object.prototype.hasOwnProperty.call(SPOKEN, tk) && /^\d$/.test(SPOKEN[tk])) out += SPOKEN[tk];
+    });
+    return out;
+  },
+  valid: function(v){ return v.length >= 10; },
+  invalid: 'I need at least ten digits. Please say the digits one by one.',
+  read: function(v){ return v.split('').join(', '); }
+};
+
+// A name can be said normally ("John Smith") or spelled ("J O H N space S M I T H")
+function nameClean(a){
+  var tokens = a.toLowerCase().replace(/[.,!?]/g, ' ').split(/\s+/).filter(Boolean);
+  function letterish(tk){
+    if (tk === 'space') return true;
+    if (tk.length === 1 && /[a-z]/.test(tk)) return true;
+    return Object.prototype.hasOwnProperty.call(SPOKEN, tk) && /^[a-z]$/.test(SPOKEN[tk]);
+  }
+  var spelled = tokens.length >= 2 && tokens.every(letterish);
+  var words;
+  if (spelled) {
+    words = [];
+    var cur = '';
+    tokens.forEach(function(tk){
+      if (tk === 'space') { if (cur) words.push(cur); cur = ''; }
+      else cur += (tk.length === 1 ? tk : SPOKEN[tk]);
+    });
+    if (cur) words.push(cur);
+  } else {
+    words = tokens;
+  }
+  return words.map(function(w){ return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
+}
+var NAME_OPTS = {
+  clean: nameClean,
+  valid: function(v){ return v.length >= 2; },
+  invalid: 'I did not catch a name. Please say it again.',
+  spell: spellOut
+};
+
+// Password by voice: letters are small by default.
+// Say capital (or caps) before a letter to make only that letter big.
+function spellToText(a){
+  a = a.toLowerCase().replace(/at the rate( of)?/g, 'at');
+  var tokens = a.replace(/[.,!?]/g, ' ').split(/\s+/).filter(Boolean);
+  var out = '', cap = false;
+  for (var i = 0; i < tokens.length; i++) {
+    var tk = tokens[i], ch;
+    if (tk === 'capital' || tk === 'caps' || tk === 'cap' || tk === 'uppercase' || tk === 'big') { cap = true; continue; }
+    if (tk === 'small' || tk === 'lowercase') { cap = false; continue; }
+    if (tk === 'double' && (tokens[i + 1] === 'you' || tokens[i + 1] === 'u')) { ch = 'w'; i++; }
+    else if (Object.prototype.hasOwnProperty.call(SPOKEN, tk)) ch = SPOKEN[tk];
+    else ch = tk;
+    if (cap) { ch = ch.charAt(0).toUpperCase() + ch.slice(1); cap = false; }
+    out += ch;
+  }
+  return out;
+}
+
+var PW_HELP = 'Say it one character at a time. Letters are small by default. Say capital before a letter to make it big, for example capital A, b, 7. Please make sure nobody is listening.';
+
+// The password is never read aloud and never sent to the AI. Only its length is spoken.
+// A password typed in the box is used exactly as typed. A spoken one is converted by spellToText.
+async function askPassword(intro){
+  for (var tries = 0; tries < 3; tries++) {
+    await say(intro);
+    var a = await listenOnce(true);
+    if (!a) { await say('I did not hear you.'); continue; }
+    var typed = a.charAt(0) === '\u0001';
+    if (typed) a = a.slice(1);
+    if (/^cancel/i.test(a.trim())) throw 'cancel';
+    var p = typed ? a : spellToText(a);
+    if (p.length < 6) { await say('That is only ' + p.length + ' characters. A password needs at least 6.'); continue; }
+    await say('I got ' + p.length + ' characters.');
+    return p;
+  }
+  throw 'cancel';
+}
+
+/* ---------- Login, register and forgot password by voice ---------- */
+async function doLogin(email, pass){
+  try {
+    var res = await fetch('/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: pass })
+    });
+    var b = await res.json();
+    if (!res.ok) return { ok: false, error: b.error || 'Login failed.' };
+    try { sessionStorage.setItem('ablework-user', JSON.stringify(b)); } catch (e) {}
+    message('Login successful.', 'ok');
+    var pages = { ADMIN: 'admin.html', EMPLOYER: 'employer.html', JOB_SEEKER: 'seeker.html' };
+    await say('Login successful. Taking you to your page now.');
+    location.href = pages[b.role] || 'seeker.html';
+    return { ok: true };
+  } catch (e) { return { ok: false, error: 'I could not reach the server.' }; }
+}
+
+async function botLogin(){
+  for (var attempt = 0; attempt < 3; attempt++) {
+    var email = await askField('What is your email address? Say it like john, at, gmail, dot, com.', EMAIL_OPTS);
+    if (!email) { await say('Okay, I stopped the login. Say log in whenever you are ready.'); return; }
+    var pass = await askPassword('Now your password. ' + PW_HELP);
+    var r = await doLogin(email, pass);
+    if (r.ok) return;
+    await say(r.error + ' Do you want to try again? Say yes or no. Or say forgot password.');
+    var c = (await listenOnce()).toLowerCase().trim();
+    if (/forgot|reset/.test(c)) { await botForgot(); return; }
+    if (!YES.test(c)) { await say('Okay. Say log in whenever you want to try again.'); return; }
+  }
+  await say('Let us stop for now. You can also type into the login form on the page.');
+}
+
+// Maps what the user says to one or more disability types, for example "Visual, Hearing"
+function matchDisability(a){
+  var l = a.toLowerCase(), out = [];
+  if (/visual|blind|sight|vision/.test(l)) out.push('Visual');
+  if (/hearing|deaf/.test(l)) out.push('Hearing');
+  if (/mobility|physical|wheelchair|walk|limb|movement/.test(l)) out.push('Mobility');
+  if (/speech|speak|mute/.test(l)) out.push('Speech');
+  if (/other|intellectual|learning/.test(l)) out.push('Other');
+  return out.join(', ');
+}
+
+async function botRegister(){
+  await say('I will create a job seeker account for you. I will ask a few questions, one at a time. You can say cancel at any time, or skip for questions you do not want to answer.');
+  var name = await askField('What is your full name? You can say it normally, or spell it letter by letter.', NAME_OPTS);
+  if (!name) { await say('Okay, I stopped the registration.'); return; }
+  var email = await askField('What is your email address? Say it like john, at, gmail, dot, com.', EMAIL_OPTS);
+  if (!email) { await say('Okay, I stopped the registration.'); return; }
+  var phone = await askField('What is your phone number? Say the digits one by one. You can say skip.', PHONE_OPTS);
+
+  var disability = await askField('What is your disability type? You can say more than one, for example visual and hearing. The types are visual, hearing, mobility, speech, or other.', {
+    clean: matchDisability,
+    valid: function(v){ return !!v; },
+    invalid: 'Please say one or more of: visual, hearing, mobility, speech, or other.'
+  });
+  var accommodation = await askField('What workplace accommodations do you need? For example screen reader, wheelchair access, or flexible hours. Say skip if none.');
+  var education = await askField('What is your highest education? For example tenth standard, twelfth, diploma, or degree.');
+  var skills = await askField('What are your skills? Say them separated by the word and. For example computer typing and customer service.', {
+    clean: function(a){ return a.replace(/\band\b/gi, ',').replace(/\s*,\s*/g, ', ').replace(/^[,\s]+|[,\s]+$/g, ''); }
+  });
+
+  var pass = '';
+  for (var i = 0; i < 3 && !pass; i++) {
+    var p1 = await askPassword('Now choose a password with at least 6 characters. ' + PW_HELP);
+    var p2 = await askPassword('Please say the same password once more to confirm.');
+    if (p1 === p2) pass = p1; else await say('The two passwords did not match. Let us try again.');
+  }
+  if (!pass) { await say('I could not confirm the password, so I stopped. Say register to try again.'); return; }
+
+  var res, b;
+  try {
+    res = await fetch('/api/auth/register', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: name, email: email, phone: phone, password: pass, role: 'JOB_SEEKER',
+        disabilityType: disability, accommodationNeeds: accommodation, education: education, skills: skills
+      })
+    });
+    b = await res.json();
+  } catch (e) { await say('I could not reach the server. Please try again later.'); return; }
+  if (!res.ok) { await say((b.error || 'Registration failed.') + ' Say register to try again.'); return; }
+
+  await say('Your account is created. Now I will log you in.');
+  var r = await doLogin(email, pass);
+  if (!r.ok) await say(r.error + ' Say log in to try again.');
+}
+
+async function botForgot(){
+  await say('I will help you reset your password. I will check your email and phone number first. You can say cancel at any time.');
+  var email = await askField('What is your registered email address? Say it like john, at, gmail, dot, com.', EMAIL_OPTS);
+  if (!email) { await say('Okay, I stopped.'); return; }
+  var phone = await askField('What is your registered phone number? Say the digits one by one.', PHONE_OPTS);
+  if (!phone) { await say('Okay, I stopped.'); return; }
+
+  var pass = '';
+  for (var i = 0; i < 3 && !pass; i++) {
+    var p1 = await askPassword('Now choose a new password with at least 6 characters. ' + PW_HELP);
+    var p2 = await askPassword('Please say the new password once more to confirm.');
+    if (p1 === p2) pass = p1; else await say('The two passwords did not match. Let us try again.');
+  }
+  if (!pass) { await say('I could not confirm the password, so I stopped. Say forgot password to try again.'); return; }
+
+  try {
+    var res = await fetch('/api/auth/forgot-password', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, phone: phone, newPassword: pass })
+    });
+    var b = await res.json();
+    if (!res.ok) { await say((b.error || 'Reset failed.') + ' Say forgot password to try again.'); return; }
+  } catch (e) { await say('I could not reach the server. Please try again later.'); return; }
+
+  await say('Your password is changed. Now I will log you in.');
+  var r = await doLogin(email, pass);
+  if (!r.ok) await say(r.error + ' Say log in to try again.');
+}
+
+updateUi();
+
+/* ---------- Start when the person first touches the page ---------- */
+function autoStart(){
+  openBot();
+  startTalk();
+}
+
+// The first key press or click on an empty part of the page starts AbleBot.
+// Tab, Shift, Alt, Ctrl and clicks on buttons or form fields do not,
+// so people who want to type are left alone.
+function onFirstTouch(e){
+  if (talking || introDone) return;   // only before the first welcome
+  var t = e.target;
+  if (e.type === 'keydown') {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'Escape'].indexOf(e.key) >= 0) return;
+    if (t && t.closest && t.closest('input, textarea, select, button, a')) return;
+  } else {
+    if (t && t.closest && t.closest('input, textarea, select, button, a, #botPanel')) return;
+  }
+  autoStart();
+}
+document.addEventListener('keydown', onFirstTouch);
+document.addEventListener('click', onFirstTouch);
+document.addEventListener('touchstart', onFirstTouch);
+
+// If the user starts using the form, AbleBot stops talking
+document.addEventListener('focusin', function(e){
+  if (talking && e.target.closest && e.target.closest('main')) stopTalk();
+});
+
+window.addEventListener('load', function(){
+  openBot();
+  $('botState').textContent = 'Welcome to AbleWork. To talk to AbleBot, press Enter or click anywhere on the page. Or just use the form to type.';
+});
+
+/* ---------- Stop the voice with Space or a click ---------- */
+// While AbleBot is speaking, Space or a click on an empty part of the page
+// silences it. AbleBot then listens for your answer.
+function skipSpeech(){
+  speakId++;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+}
+function isSpeaking(){
+  return talking && window.speechSynthesis && speechSynthesis.speaking;
+}
+var INTERACTIVE = 'input, textarea, select, button, a, label';
+
+document.addEventListener('keydown', function(e){
+  if (e.key !== ' ' && e.code !== 'Space') return;
+  if (e.target && e.target.closest && e.target.closest(INTERACTIVE)) return;  // typing or pressing a button
+  if (!isSpeaking()) return;
+  e.preventDefault();   // stops the page from scrolling
+  skipSpeech();
+});
+
+document.addEventListener('click', function(e){
+  if (e.target && e.target.closest && e.target.closest(INTERACTIVE)) return;
+  if (!isSpeaking()) return;
+  skipSpeech();
+});
+</script>
+</body>
+</html>

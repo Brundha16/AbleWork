@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AbleWork - Bell test</title>
+<style>
+  body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#eef3fb;color:#1b2433;margin:0}
+  header{display:flex;align-items:center;gap:.8rem;padding:.8rem 1.2rem;background:#1f5fd6;color:#fff}
+  header h1{margin:0;font-size:1.3rem;flex:1}
+  #bellBtn{border:2px solid #fff;background:transparent;color:#fff;border-radius:8px;padding:.4rem .8rem;font-weight:700;font-size:1rem;cursor:pointer}
+  #bellBtn:focus-visible{outline:3px solid #f5a623;outline-offset:2px}
+  #badge{background:#b3261e;color:#fff;border-radius:999px;font-size:.75rem;padding:.05rem .45rem;margin-left:.3rem}
+  main{max-width:700px;margin:1.2rem auto;padding:0 1rem}
+  .card{background:#fff;border:1px solid #c8d3e4;border-radius:14px;padding:1.2rem}
+  #notes{padding:0;margin:0;list-style:none}
+  #notes li{padding:.6rem 0;border-bottom:1px solid #c8d3e4}
+  #who{color:#556074}
+</style>
+</head>
+<body>
+<header>
+  <h1>AbleWork</h1>
+  <button id="bellBtn" aria-label="Notifications, 0 unread">Bell <span id="badge">0</span></button>
+</header>
+<main>
+  <div class="card">
+    <h2>Notifications</h2>
+    <p id="who"></p>
+    <ul id="notes" aria-live="polite"></ul>
+  </div>
+</main>
+
+<script>
+  try {
+    var u = JSON.parse(sessionStorage.getItem('ablework-user'));
+    document.getElementById('who').textContent = u
+      ? 'Logged in as ' + u.email + ' (' + u.role + '). Click the bell to see messages.'
+      : 'You are not logged in. Go to auth.html and login first.';
+  } catch (e) {}
+</script>
+<script src="js/bell.js"></script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AbleWork - Find jobs</title>
+<style>
+:root{--bg:#eef3fb;--card:#fff;--text:#1b2433;--muted:#556074;--primary:#1f5fd6;--on:#fff;--border:#c8d3e4}
+body.hc{--bg:#000;--card:#000;--text:#fff;--muted:#eee;--primary:#ffe600;--on:#000;--border:#fff}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--bg);color:var(--text)}
+:focus-visible{outline:3px solid #f5a623;outline-offset:2px}
+header{display:flex;align-items:center;gap:.6rem;padding:.8rem 1.2rem;background:var(--primary);color:var(--on)}
+header h1{margin:0;font-size:1.3rem;flex:1}
+.btn{border:2px solid var(--on);background:transparent;color:var(--on);border-radius:8px;padding:.4rem .8rem;font-weight:700;cursor:pointer}
+main{max-width:1000px;margin:1.2rem auto;padding:0 1rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.2rem;margin-bottom:1rem}
+.filters{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem}
+label{display:block;font-weight:600;margin-bottom:.2rem}
+input,select{width:100%;padding:.6rem;border:1.5px solid var(--border);border-radius:8px;font-size:1rem;background:var(--card);color:var(--text)}
+.go{background:var(--primary);color:var(--on);border:0;border-radius:9px;padding:.7rem 1.4rem;font-weight:800;font-size:1rem;cursor:pointer;margin-top:1rem}
+.job h3{margin:0 0 .3rem}.job p{margin:.25rem 0;color:var(--muted)}
+.tag{display:inline-block;border:1.5px solid var(--primary);border-radius:999px;padding:.1rem .6rem;margin:.2rem .3rem 0 0;font-size:.85rem;font-weight:600}
+a{color:var(--primary);font-weight:700}
+@media(max-width:700px){.filters{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>AbleWork - Find jobs</h1>
+  <button class="btn" onclick="document.body.classList.toggle('hc')">High contrast</button>
+</header>
+<main>
+  <section class="card" aria-label="Search filters">
+    <div class="filters">
+      <div><label for="keyword">Keyword</label><input id="keyword" placeholder="Job title or skill"></div>
+      <div><label for="suitableFor">Disability type</label>
+        <select id="suitableFor"><option value="">Any</option><option>Visual</option><option>Hearing</option><option>Mobility</option><option>Speech</option><option>Other</option></select></div>
+      <div><label for="accommodationId">Accommodation needed</label>
+        <select id="accommodationId"><option value="">Any</option></select></div>
+      <div><label for="workMode">Work mode</label>
+        <select id="workMode"><option value="">Any</option><option value="ONSITE">On-site</option><option value="REMOTE">Remote</option></select></div>
+      <div><label for="category">Category</label>
+        <select id="category"><option value="">Any</option><option>IT</option><option>Education</option><option>Healthcare</option><option>Office work</option><option>Customer support</option><option>Other</option></select></div>
+      <div><label for="location">Location</label><input id="location"></div>
+    </div>
+    <button class="go" onclick="search()">Search jobs</button>
+  </section>
+  <p id="count" role="status" aria-live="polite"></p>
+  <div id="results"></div>
+</main>
+<script th:inline="none">
+function $(id){ return document.getElementById(id); }
+async function loadAcc(){
+  var list = await (await fetch('/api/accommodations')).json();
+  list.forEach(function(a){ var o=document.createElement('option'); o.value=a.id; o.textContent=a.name; $('accommodationId').appendChild(o); });
+}
+async function search(){
+  var p = new URLSearchParams();
+  ['keyword','suitableFor','accommodationId','workMode','category','location'].forEach(function(k){ if ($(k).value) p.append(k, $(k).value); });
+  var list = await (await fetch('/api/jobs?' + p.toString())).json();
+  $('count').textContent = list.length + ' job(s) found';
+  var box = $('results'); box.innerHTML = '';
+  list.forEach(function(j){
+    var d = document.createElement('article'); d.className = 'card job';
+    var h = document.createElement('h3'); h.textContent = j.title; d.appendChild(h);
+    [j.company + ' - ' + (j.location||'') + ' - ' + (j.workMode||''),
+     'Suitable for: ' + (j.suitableFor||'Any').split(',').join(', ') + (j.salary ? ' - Salary: ' + j.salary : ''),
+     j.description||''].forEach(function(t){ var p=document.createElement('p'); p.textContent=t; d.appendChild(p); });
+
+    (j.accommodations||[]).forEach(function(a){
+      var s = document.createElement('span'); s.className = 'tag'; s.textContent = a; d.appendChild(s);
+    });
+
+    var info = document.createElement('p');
+    var parts = [];
+    if (j.contactPerson) parts.push('Contact: ' + j.contactPerson);
+    if (j.employerPhone) parts.push('Phone: ' + j.employerPhone);
+    info.textContent = parts.join(' - ');
+    if (j.website && /^https?:\/\//i.test(j.website)) {
+      var link = document.createElement('a');
+      link.href = j.website;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = 'Company website';
+      link.setAttribute('aria-label', 'Company website of ' + j.company + ' (opens in a new tab)');
+      if (parts.length) info.appendChild(document.createTextNode(' - '));
+      info.appendChild(link);
+    }
+    if (info.textContent) { info.style.marginTop = '.6rem'; d.appendChild(info); }
+
+    box.appendChild(d);
+  });
+}
+loadAcc(); search();
+</script>
+</body>
+</html>

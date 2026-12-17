@@ -1,0 +1,113 @@
+/* AbleWork theme: visual styling only. Buttons, icons and navigation are not touched. */
+
+:root{
+  --bg:#fbf6ee;
+  --border:#e3d8c4;
+  --text:#22202e;
+  --muted:#5e5a6b;
+  --panel1:#1e1b4b;
+  --panel2:#5b3fd0;
+}
+
+/* ---------- Page background ---------- */
+body:not(.hc){
+  background-color:var(--bg);
+  background-image:radial-gradient(circle at 1px 1px, rgba(42,36,112,.08) 1px, transparent 0);
+  background-size:22px 22px;
+}
+
+/* ---------- Header bar ---------- */
+body:not(.hc) header,
+body:not(.hc) .topbar:not([role="toolbar"]){
+  background:linear-gradient(100deg,#1e1b4b 0%,#3730a3 65%,#5b3fd0 100%);
+  border-bottom:4px solid #f5a623;
+  box-shadow:0 4px 14px rgba(30,27,75,.25);
+}
+body:not(.hc) header h1,
+body:not(.hc) .topbar h1{
+  font-family:Georgia,"Times New Roman",serif;
+  letter-spacing:.3px;
+}
+
+/* Login page: accessibility toolbar stays light, in a warm tint */
+body:not(.hc) .topbar[role="toolbar"]{
+  background:#fff4de;
+  border-bottom:2px solid #f5a623;
+}
+
+/* ---------- Login page left panel ---------- */
+body:not(.hc) .brand{
+  background:
+    radial-gradient(circle at 15% 85%, rgba(245,166,35,.35) 0, transparent 38%),
+    radial-gradient(circle at 90% 10%, rgba(14,159,142,.35) 0, transparent 40%),
+    linear-gradient(150deg,#1e1b4b,#4338ca 60%,#7c3aed);
+}
+body:not(.hc) .brand h2{color:#fff}
+
+/* ---------- Cards and sections ---------- */
+body:not(.hc) section,
+body:not(.hc) .card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-top:4px solid #f5a623;
+  border-radius:18px;
+  box-shadow:0 8px 22px rgba(60,40,10,.08);
+}
+body:not(.hc) section:nth-of-type(3n+2){border-top-color:#0e9f8e}
+body:not(.hc) section:nth-of-type(3n+3){border-top-color:#e8604c}
+
+/* ---------- Headings ---------- */
+body:not(.hc) h2,
+body:not(.hc) .card h1{
+  font-family:Georgia,"Times New Roman",serif;
+  color:#2a2470;
+}
+body:not(.hc) .brand h2{color:#fff}
+body:not(.hc) section h2::after{
+  content:"";
+  display:block;
+  width:44px;height:3px;
+  margin-top:.35rem;
+  border-radius:3px;
+  background:#f5a623;
+}
+
+/* ---------- Tables ---------- */
+body:not(.hc) th{background:#f3ecdd;color:#2a2470}
+body:not(.hc) tbody tr:hover td{background:#fffaf0}
+
+/* ---------- Form fields ---------- */
+body:not(.hc) input:focus,
+body:not(.hc) select:focus,
+body:not(.hc) textarea:focus{
+  border-color:#f5a623;
+  box-shadow:0 0 0 3px rgba(245,166,35,.28);
+}
+
+/* ---------- Seeker: job and application cards ---------- */
+body:not(.hc) #joblist article,
+body:not(.hc) #applist > div{
+  background:#fffdf8;
+  border-left:5px solid #0e9f8e !important;
+  border-radius:12px !important;
+  transition:box-shadow .15s ease, transform .15s ease;
+}
+body:not(.hc) #applist > div{border-left-color:#f5a623 !important}
+body:not(.hc) #joblist article:hover,
+body:not(.hc) #applist > div:hover{
+  box-shadow:0 6px 16px rgba(60,40,10,.14);
+  transform:translateY(-1px);
+}
+
+/* ---------- Jobs search page cards ---------- */
+body:not(.hc) article.card.job{border-top:4px solid #0e9f8e}
+
+/* ---------- Employer banner and notification lists ---------- */
+body:not(.hc) .banner{border-radius:12px;background:#fffdf8}
+body:not(.hc) #notes li{border-bottom:1px dashed var(--border)}
+
+/* ---------- Respect people who dislike motion ---------- */
+@media (prefers-reduced-motion:reduce){
+  body:not(.hc) #joblist article,
+  body:not(.hc) #applist > div{transition:none;transform:none}
+}

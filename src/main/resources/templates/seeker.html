@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AbleWork - Job seeker</title>
+<style>
+:root{--bg:#eef3fb;--card:#fff;--text:#1b2433;--primary:#1f5fd6;--on:#fff;--border:#c8d3e4;--ok:#0f7a3b;--err:#b3261e}
+body.hc{--bg:#000;--card:#000;--text:#fff;--primary:#ffe600;--on:#000;--border:#fff;--ok:#7dff9b;--err:#ff8a80}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text)}
+:focus-visible{outline:3px solid #f5a623;outline-offset:2px}
+.topbar{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:.8rem 1.2rem;background:var(--primary);color:var(--on)}
+.topbar h1{margin:0;font-size:1.3rem;flex:1}
+.btn{width:auto;border:2px solid var(--on);background:transparent;color:var(--on);border-radius:8px;padding:.4rem .8rem;font-weight:700;cursor:pointer;font-size:1rem}
+nav{display:flex;flex-wrap:wrap;gap:.4rem;padding:.6rem 1.2rem;background:var(--card);border-bottom:2px solid var(--border)}
+nav button{width:auto;border:2px solid var(--primary);background:transparent;color:var(--primary);border-radius:8px;padding:.45rem .9rem;font-weight:700;cursor:pointer;font-size:1rem}
+nav button.active{background:var(--primary);color:var(--on)}
+#badge{background:var(--err);color:#fff;border-radius:999px;font-size:.75rem;padding:.05rem .45rem;margin-left:.3rem}
+main{max-width:900px;margin:1.2rem auto;padding:0 1rem}
+section{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.2rem;margin-bottom:1.2rem}
+h2{margin:0 0 .8rem;font-size:1.2rem}
+label{display:block;font-weight:600;margin:.8rem 0 .25rem}
+input,select,textarea{width:100%;padding:.65rem;border:1.5px solid var(--border);border-radius:8px;font-size:1rem;background:var(--card);color:var(--text);font-family:inherit}
+.checks label{display:inline-flex;align-items:center;gap:.4rem;font-weight:400;margin:.3rem 1rem .3rem 0}
+.checks input{width:auto}
+.primary{width:auto;background:var(--primary);color:var(--on);border:0;border-radius:9px;padding:.7rem 1.2rem;font-weight:800;cursor:pointer;margin-top:1rem;font-size:1rem}
+.primary:disabled{opacity:.6;cursor:not-allowed}
+#msg,#jmsg{font-weight:600}
+#notes{padding:0;list-style:none}#notes li{padding:.5rem 0;border-bottom:1px solid var(--border)}
+#botBtn{position:fixed;right:1rem;bottom:1rem;margin:0;z-index:50;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+#botPanel{position:fixed;right:1rem;bottom:4.5rem;width:min(380px,92vw);max-height:75vh;overflow:auto;z-index:50;background:var(--card);color:var(--text);border:2px solid var(--primary);border-radius:14px;padding:1rem;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+#botPanel h2{margin:0 0 .5rem}
+#botState{font-weight:600;margin:.2rem 0 .5rem}
+#botLog{max-height:220px;overflow:auto;border:1px solid var(--border);border-radius:8px;padding:.5rem;margin-bottom:.5rem}
+#botLog p{margin:.25rem 0}
+</style>
+<link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+<div class="topbar">
+  <h1>AbleWork - Job seeker</h1>
+  <button class="btn" onclick="document.body.classList.toggle('hc')">High contrast</button>
+  <button class="btn" onclick="logout()">Logout</button>
+</div>
+<nav aria-label="Main menu">
+  <button id="tab-profile" onclick="show('profile')">Profile</button>
+  <button id="tab-jobs" onclick="show('jobs')">Jobs</button>
+  <button id="tab-apps" onclick="show('apps')">My applications</button>
+  <button id="tab-notes" onclick="show('notes')">Notifications <span id="badge">0</span></button>
+</nav>
+<main>
+  <section id="sec-profile" aria-labelledby="pt">
+    <h2 id="pt">My profile</h2>
+    <label for="fullName">Full name</label><input id="fullName">
+    <label for="phone">Phone</label><input id="phone">
+
+    <fieldset class="checks" style="border:0;padding:0;margin:.8rem 0 0">
+      <legend style="font-weight:600">Disability type (select all that apply)</legend>
+      <label><input type="checkbox" name="dis" value="Visual"> Visual</label>
+      <label><input type="checkbox" name="dis" value="Hearing"> Hearing</label>
+      <label><input type="checkbox" name="dis" value="Mobility"> Mobility</label>
+      <label><input type="checkbox" name="dis" value="Speech"> Speech</label>
+      <label><input type="checkbox" name="dis" value="Other"> Other</label>
+    </fieldset>
+
+    <label for="accommodationNeeds">Accommodation needs</label><textarea id="accommodationNeeds" rows="2"></textarea>
+    <label for="education">Education</label><input id="education">
+    <label for="skills">Skills</label><input id="skills">
+    <button class="primary" onclick="saveProfile()">Save profile</button>
+    <p id="msg" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="sec-jobs" aria-labelledby="jt" hidden>
+    <h2 id="jt">Jobs</h2>
+    <label for="q">Search jobs</label>
+    <input id="q" placeholder="Title, skill, category or location" oninput="renderJobs()">
+    <label><input type="checkbox" id="onlyMe" onchange="renderJobs()" style="width:auto"> Show only jobs suitable for my disability type</label>
+    <p id="jmsg" role="status" aria-live="polite"></p>
+    <div id="joblist"></div>
+  </section>
+
+  <section id="sec-apps" aria-labelledby="at" hidden>
+    <h2 id="at">My applications</h2>
+    <div id="applist"></div>
+  </section>
+
+  <section id="sec-notes" aria-labelledby="nt" hidden>
+    <h2 id="nt">Notifications</h2>
+    <ul id="notes"></ul>
+  </section>
+</main>
+
+<!-- AbleBot -->
+<button id="botBtn" class="primary" aria-expanded="false" aria-controls="botPanel" aria-label="AbleBot voice assistant. Press Enter to open it, or press Alt and B to start talking." onclick="toggleBot()">AbleBot</button>
+<div id="botPanel" role="region" aria-label="AbleBot voice assistant" hidden>
+  <h2>AbleBot</h2>
+  <p id="botState" role="status" aria-live="polite">AbleBot is off. Press Alt + B to start talking.</p>
+  <button id="micBtn" class="primary" style="margin-top:.3rem" onclick="toggleTalk()">Start talking (Alt + B)</button>
+  <div id="botLog" role="log" aria-live="off" style="margin-top:.6rem"></div>
+  <label for="botText">Or type to AbleBot and press Enter</label>
+  <input id="botText" placeholder="For example: open jobs" onkeydown="if(event.key==='Enter'){botType();}">
+  <label><input type="checkbox" id="botSpeak" checked style="width:auto" onchange="$('botLog').setAttribute('aria-live', this.checked ? 'off' : 'polite')"> Speak replies aloud</label>
+</div>
+
+<script th:inline="none">
+var user = null;
+try { user = JSON.parse(sessionStorage.getItem('ablework-user')); } catch (e) {}
+if (!user) { location.href = 'auth.html'; }
+
+function $(id){ return document.getElementById(id); }
+function el(tag, text, css){ var e = document.createElement(tag); if (text) e.textContent = text; if (css) e.style.cssText = css; return e; }
+var SECTIONS = ['profile','jobs','apps','notes'];
+
+function show(name){
+  SECTIONS.forEach(function(s){
+    $('sec-' + s).hidden = (s !== name);
+    $('tab-' + s).classList.toggle('active', s === name);
+    $('tab-' + s).setAttribute('aria-current', s === name ? 'page' : 'false');
+  });
+  if (name === 'notes') loadNotes();
+  if (name === 'jobs') loadJobs();
+  if (name === 'apps') loadApps();
+}
+
+async function logout(){
+  try { await fetch('/api/auth/logout', { method:'POST' }); } catch (e) {}
+  sessionStorage.removeItem('ablework-user'); location.href = 'auth.html';
+}
+
+/* ---------- Profile ---------- */
+var F = ['fullName','phone','disabilityType','accommodationNeeds','education','skills'];
+
+// Read and write one profile field. The disability type is a set of
+// checkboxes and is kept as one text, for example "Visual, Hearing".
+function getField(k){
+  if (k === 'disabilityType') {
+    var v = [];
+    document.querySelectorAll('input[name=dis]:checked').forEach(function(c){ v.push(c.value); });
+    return v.join(', ');
+  }
+  return $(k).value.trim();
+}
+function setField(k, val){
+  if (k === 'disabilityType') {
+    var have = String(val || '').split(',').map(function(s){ return s.trim().toLowerCase(); });
+    document.querySelectorAll('input[name=dis]').forEach(function(c){
+      c.checked = have.indexOf(c.value.toLowerCase()) >= 0;
+    });
+    return;
+  }
+  $(k).value = val;
+}
+
+async function loadProfile(){
+  var res = await fetch('/api/seeker/profile');
+  if (res.status === 401 || res.status === 403) { location.href = 'auth.html'; return; }
+  var d = await res.json();
+  F.forEach(function(k){ if (d[k]) setField(k, d[k]); });
+}
+// Returns true when the profile was saved
+async function saveProfile(){
+  var b = {}; F.forEach(function(k){ b[k] = getField(k); });
+  var ok = false;
+  try {
+    var res = await fetch('/api/seeker/profile', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(b) });
+    ok = res.ok;
+  } catch (e) {}
+  $('msg').textContent = ok ? 'Profile saved.' : 'Could not save.';
+  $('msg').style.color = ok ? 'var(--ok)' : 'var(--err)';
+  return ok;
+}
+
+/* ---------- Jobs and Apply ---------- */
+var JOBS = [];
+async function loadJobs(){
+  try {
+    var res = await fetch('/api/seeker/jobs');
+    if (res.status === 401 || res.status === 403) { location.href = 'auth.html'; return; }
+    JOBS = await res.json();
+  } catch (e) { JOBS = []; $('jmsg').textContent = 'Could not load jobs.'; }
+  renderJobs();
+}
+
+// The jobs that are on the screen right now (after search and filter)
+function visibleJobs(){
+  var q = $('q').value.toLowerCase(), only = $('onlyMe').checked;
+  return JOBS.filter(function(j){
+    var text = [j.title, j.category, j.location, j.requiredSkills, j.description].join(' ').toLowerCase();
+    if (q && text.indexOf(q) < 0) return false;
+    if (only && !j.match) return false;
+    return true;
+  });
+}
+
+function renderJobs(){
+  var box = $('joblist');
+  box.innerHTML = '';
+  var list = visibleJobs();
+  list.forEach(function(j){
+    var card = el('article', '', 'border:1px solid var(--border);border-radius:10px;padding:.9rem;margin-bottom:.8rem');
+    card.appendChild(el('h3', j.title, 'margin:0 0 .3rem'));
+    var info = [j.category, j.location, j.workMode, j.salary ? 'Salary: ' + j.salary : null,
+                j.experienceYears != null ? j.experienceYears + ' yr experience' : null].filter(Boolean).join(' | ');
+    card.appendChild(el('p', info, 'margin:.2rem 0'));
+    if (j.description) card.appendChild(el('p', j.description, 'margin:.2rem 0'));
+    if (j.requiredSkills) card.appendChild(el('p', 'Skills: ' + j.requiredSkills, 'margin:.2rem 0'));
+    if (j.suitableFor) card.appendChild(el('p', 'Suitable for: ' + j.suitableFor + (j.match ? ' (matches you)' : ''), 'margin:.2rem 0;font-weight:600'));
+    var b = el('button', j.applied ? 'Applied' : 'Apply');
+    b.className = 'primary';
+    b.setAttribute('aria-label', (j.applied ? 'Already applied for ' : 'Apply for ') + j.title);
+    if (j.applied) b.disabled = true; else b.onclick = function(){ applyJob(j.id); };
+    card.appendChild(b);
+    box.appendChild(card);
+  });
+  if (!list.length) box.appendChild(el('p', 'No jobs found.'));
+}
+
+async function applyJob(id){
+  var res = await fetch('/api/seeker/apply/' + id, { method: 'POST' });
+  var d = {}; try { d = await res.json(); } catch (e) {}
+  $('jmsg').textContent = d.message || (res.ok ? 'Applied.' : 'Could not apply.');
+  $('jmsg').style.color = res.ok ? 'var(--ok)' : 'var(--err)';
+  loadJobs();
+}
+
+/* ---------- My applications and timeline ---------- */
+async function loadApps(){
+  var box = $('applist'); box.innerHTML = '';
+  try {
+    var list = await (await fetch('/api/seeker/applications')).json();
+    if (!list.length) { box.appendChild(el('p', 'You have not applied for any job yet.')); return; }
+    list.forEach(function(a){
+      var c = el('div', '', 'border:1px solid var(--border);border-radius:10px;padding:.8rem;margin-bottom:.6rem');
+      c.appendChild(el('strong', a.jobTitle));
+      c.appendChild(el('p', 'Status: ' + a.status.replace('_', ' '), 'margin:.3rem 0'));
+      c.appendChild(el('small', 'Applied on ' + a.appliedAt.substring(0, 10) + (a.location ? ' | ' + a.location : '')));
+      var tl = el('ol', '', 'margin:.6rem 0 0;padding-left:1.2rem');
+      tl.hidden = true;
+      var b = el('button', 'View timeline');
+      b.className = 'primary';
+      b.style.marginTop = '.6rem';
+      b.setAttribute('aria-label', 'View timeline for ' + a.jobTitle);
+      b.onclick = function(){ toggleTimeline(a.id, tl, b); };
+      c.appendChild(document.createElement('br'));
+      c.appendChild(b);
+      c.appendChild(tl);
+      box.appendChild(c);
+    });
+  } catch (e) { box.appendChild(el('p', 'Could not load applications.')); }
+}
+
+async function toggleTimeline(id, tl, btn){
+  if (!tl.hidden) { tl.hidden = true; btn.textContent = 'View timeline'; return; }
+  tl.innerHTML = '';
+  try {
+    var steps = await (await fetch('/api/seeker/applications/' + id + '/timeline')).json();
+    if (!steps.length) tl.appendChild(el('li', 'No history yet.'));
+    steps.forEach(function(st){
+      tl.appendChild(el('li', st.status.replace('_', ' ') + ' - ' + st.changedAt.substring(0, 16).replace('T', ' ')));
+    });
+  } catch (e) { tl.appendChild(el('li', 'Could not load timeline.')); }
+  tl.hidden = false; btn.textContent = 'Hide timeline';
+}
+
+/* ---------- Notifications (bell) ---------- */
+async function loadNotes(){
+  var ul = $('notes'); ul.innerHTML = '';
+  try {
+    var list = await (await fetch('/api/notifications/' + user.id)).json();
+    if (!list.length) { ul.appendChild(el('li', 'No notifications yet.')); return; }
+    list.forEach(function(n){
+      var li = el('li', n.message);
+      if (!n.seen) li.style.fontWeight = '700';
+      ul.appendChild(li);
+    });
+    await fetch('/api/notifications/' + user.id + '/read', { method: 'PUT' });
+    $('badge').textContent = '0';
+  } catch (e) { ul.appendChild(el('li', 'Could not load notifications.')); }
+}
+async function loadCount(){
+  try {
+    var c = await (await fetch('/api/notifications/' + user.id + '/count')).json();
+    $('badge').textContent = c.unread;
+  } catch (e) {}
+}
+</script>
+
+<script th:inline="none">
+/* =====================================================
+   AbleBot - conversational voice assistant (portal)
+   The AI (Gemini) only understands what the user wants and
+   picks an action. This page does the action with the same
+   /api/seeker/... calls that the buttons use.
+   ===================================================== */
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var rec = null, talking = false, looping = false, busy = false, introDone = false;
+var waiter = null, speakId = 0, lastSaid = '', convo = [];
+var YES = /^(yes|yeah|yep|yup|correct|right|confirm|ok|okay|sure)/;
+
+if (SR) {
+  rec = new SR();
+  rec.lang = 'en-IN';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  rec.onresult = function(e){ deliver(e.results[0][0].transcript); };
+  rec.onerror = function(e){
+    if (e.error === 'no-speech' || e.error === 'aborted') { deliver(''); return; }
+    if (waiter) { var w = waiter; waiter = null; w.rej('mic:' + e.error); }
+  };
+  rec.onend = function(){ deliver(''); };
+}
+
+function addLog(who, text){
+  var p = el('p');
+  p.appendChild(el('strong', who + ': '));
+  p.appendChild(document.createTextNode(text));
+  $('botLog').appendChild(p);
+  $('botLog').scrollTop = $('botLog').scrollHeight;
+}
+
+// Speak a text. Resolves when the speech has finished.
+function say(text){
+  addLog('AbleBot', text);
+  lastSaid = text;
+  var myId = ++speakId;
+  return new Promise(function(res){
+    if (!$('botSpeak').checked || !window.speechSynthesis) { res(); return; }
+    speechSynthesis.cancel();
+    var parts = text.match(/[^.!?\n]+[.!?]*/g) || [text];
+    var i = 0;
+    function next(){
+      if (myId !== speakId || i >= parts.length) { res(); return; }
+      var s = parts[i++].trim();
+      if (!s) { next(); return; }
+      var u = new SpeechSynthesisUtterance(s);
+      u.lang = 'en-IN';
+      u.onend = next; u.onerror = next;
+      speechSynthesis.speak(u);
+    }
+    setTimeout(next, 150);
+  });
+}
+
+function deliver(t){
+  if (!waiter) return;
+  var w = waiter; waiter = null;
+  if (t) addLog('You', t);
+  w.res(t);
+}
+function abortWaiter(){
+  if (waiter) { var w = waiter; waiter = null; w.rej('cancel'); }
+}
+
+// Wait for one spoken (or typed) answer. Resolves '' when nothing was heard.
+function listenOnce(){
+  return new Promise(function(res, rej){
+    waiter = { res: res, rej: rej };
+    if (rec && talking) {
+      try { rec.start(); } catch (e) { setTimeout(function(){ try { rec.start(); } catch (e2) {} }, 400); }
+    }
+  });
+}
+
+/* ---------- Panel, start and stop ---------- */
+function openBot(){
+  var p = $('botPanel');
+  if (p.hidden) { p.hidden = false; $('botBtn').setAttribute('aria-expanded', 'true'); }
+}
+function toggleBot(){
+  var p = $('botPanel'), open = p.hidden;
+  p.hidden = !open;
+  $('botBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) $('micBtn').focus();
+  else if (talking) stopTalk();
+}
+function updateUi(){
+  var b = $('micBtn');
+  b.textContent = talking ? 'Stop talking (Alt + B)' : 'Start talking (Alt + B)';
+  b.setAttribute('aria-label', talking ? 'Stop AbleBot. Press Enter or Space.' : 'Start talking to AbleBot. Press Enter or Space.');
+  $('botState').textContent = talking ? 'AbleBot is on. Speak after it finishes talking.' : 'AbleBot is off. Press Alt + B to start talking.';
+}
+function stopTalk(){
+  talking = false; updateUi();
+  speakId++;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  if (rec) { try { rec.stop(); } catch (e) {} }
+  abortWaiter();
+}
+async function startTalk(){
+  if (talking) return;
+  talking = true; updateUi();
+  if (!introDone) {
+    introDone = true;
+    await say('Welcome to AbleWork. I am AbleBot. I can open your jobs, search and apply for a job, read your applications and notifications, and fill and save your profile. Just tell me what you need. What would you like to do?');
+  } else {
+    await say('I am listening.');
+  }
+  loop();
+}
+function toggleTalk(){ if (talking) { stopTalk(); say('AbleBot is off.'); } else { startTalk(); } }
+
+async function micProblem(e){
+  talking = false; updateUi();
+  var code = String(e).replace('mic:', '');
+  var msg = 'I could not use the microphone.';
+  if (code === 'not-allowed' || code === 'service-not-allowed') msg = 'The microphone is blocked. Please ask a helper to allow the microphone for this site in the browser settings. You can still type in the AbleBot box.';
+  else if (code === 'network') msg = 'Voice recognition needs an internet connection. Please check the connection, then press Alt and B to start again.';
+  else if (code === 'audio-capture') msg = 'I cannot find a microphone on this computer.';
+  await say(msg);
+}
+
+// Conversation loop: listen, answer, listen again
+async function loop(){
+  if (looping) return;
+  looping = true;
+  var idle = 0;
+  while (talking) {
+    var t = '';
+    try { t = await listenOnce(); }
+    catch (e) { if (e === 'cancel') continue; await micProblem(e); break; }
+    if (!talking) break;
+    if (!t) {
+      idle++;
+      if (idle === 3) await say('I am still here. You can say open jobs, my applications, read my notifications, or fill my profile. Say stop to switch me off.');
+      if (idle >= 6) { stopTalk(); await say('I will switch off now. Press Alt and B when you want me again.'); break; }
+      continue;
+    }
+    idle = 0;
+    await converse(t);
+  }
+  looping = false;
+}
+
+function botType(){
+  var v = $('botText').value.trim();
+  if (!v) return;
+  $('botText').value = '';
+  if (waiter) { deliver(v); return; }
+  if (busy) { addLog('AbleBot', 'Please wait a moment.'); return; }
+  addLog('You', v);
+  converse(v);
+}
+
+document.addEventListener('keydown', function(e){
+  if (e.altKey && e.key.toLowerCase() === 'b') {
+    e.preventDefault();
+    if (talking) { stopTalk(); say('AbleBot is off.'); }
+    else { openBot(); startTalk(); }
+  } else if (e.key === 'Escape') {
+    speakId++; if (window.speechSynthesis) speechSynthesis.cancel();
+  }
+});
+
+/* ---------- Talking with the AI ---------- */
+async function askAI(text){
+  try {
+    var res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'portal', messages: convo.concat([{ role: 'user', text: text }]) })
+    });
+    if (res.status === 401) { location.href = 'auth.html'; return null; }
+    if (!res.ok) return null;
+    var d = await res.json();
+    return { reply: d.reply, action: d.action || 'none', query: d.query || '', job: d.job || '', field: d.field || '' };
+  } catch (e) { return null; }
+}
+
+// Used only when the AI cannot be reached
+function localIntent(t){
+  var o = function(reply, action, extra){ var r = { reply: reply, action: action, query: '', job: '', field: '' }; for (var k in (extra || {})) r[k] = extra[k]; return r; };
+  if (/^help|what can you do/.test(t)) return o('You can say: open jobs, read jobs, search followed by a word, apply for the first job, my applications, read my notifications, fill my profile, save profile, high contrast, or log out.', 'none');
+  if (/\bapply\b/.test(t)) return o('Sure.', 'apply_job', { job: t.replace(/\bapply\b( for| to)?( the)?/, '').replace(/\bjob\b/, '').trim() });
+  if (/^(search|find)/.test(t)) return o('Sure.', 'search_jobs', { query: t.replace(/^(search|find)( for)?( jobs)?( for)?/, '').trim() });
+  if (/notification|bell/.test(t)) return o('Sure.', 'read_notifications');
+  if (/application|applied|status/.test(t)) return o('Sure.', 'my_applications');
+  if (/save.*(profile|details)/.test(t)) return o('Sure.', 'save_profile');
+  if (/(fill|update|edit|change).*profile/.test(t)) return o('Sure.', 'start_profile');
+  if (/(read|tell|what).*profile/.test(t)) return o('Sure.', 'read_profile');
+  if (/(read|list|tell).*job/.test(t)) return o('Sure.', 'read_jobs');
+  if (/job/.test(t)) return o('Sure.', 'open_jobs');
+  if (/profile/.test(t)) return o('Sure.', 'open_profile');
+  if (/contrast/.test(t)) return o('Okay.', 'contrast');
+  if (/log ?out|sign out/.test(t)) return o('Okay.', 'logout');
+  return o('Sorry, I cannot think right now. Say help to hear what you can ask.', 'none');
+}
+
+async function converse(text){
+  busy = true;
+  try {
+    var t = text.toLowerCase().replace(/[.,!?]/g, '').trim();
+    if (/^(stop|pause|goodbye|bye|quit|switch off|turn off)\b/.test(t)) {
+      stopTalk();
+      await say('Okay, goodbye. Press Alt and B when you want me again.');
+      return;
+    }
+    if (/^(repeat|say that again|what did you say)/.test(t)) { await say(lastSaid); return; }
+
+    var out = await askAI(text);
+    if (!out) out = localIntent(t);
+    convo.push({ role: 'user', text: text });
+    convo.push({ role: 'model', text: out.reply });
+    if (convo.length > 12) convo = convo.slice(-12);
+    await say(out.reply);
+    await runAction(out);
+  } catch (e) {
+    if (e === 'cancel') { await say('Okay, cancelled.'); }
+    else if (typeof e === 'string' && e.indexOf('mic:') === 0) { await micProblem(e); }
+    else { console.error(e); await say('Sorry, something went wrong. Please try again.'); }
+  } finally { busy = false; }
+}
+
+async function runAction(out){
+  switch (out.action) {
+    case 'open_profile':        show('profile'); break;
+    case 'read_profile':        show('profile'); await botReadProfile(); break;
+    case 'start_profile':       show('profile'); await botFillProfile(); break;
+    case 'update_field':        show('profile'); await botUpdateField(out.field); break;
+    case 'save_profile':        await botSave(); break;
+    case 'open_jobs':           await botOpenJobs(); break;
+    case 'read_jobs':           await botReadJobs(); break;
+    case 'search_jobs':         await botSearch(out.query); break;
+    case 'apply_job':           await botApply(out.job); break;
+    case 'my_applications':     await botApps(); break;
+    case 'read_notifications':  await botNotes(); break;
+    case 'contrast':            document.body.classList.toggle('hc'); break;
+    case 'logout':              setTimeout(logout, 600); break;
+  }
+}
+
+/* ---------- Jobs by voice ---------- */
+async function botOpenJobs(){
+  show('jobs'); await loadJobs();
+  await say('There are ' + visibleJobs().length + ' jobs. Say read jobs to hear them.');
+}
+
+function describeJobs(list, n){
+  return list.slice(0, n).map(function(j, i){
+    return (i + 1) + '. ' + j.title + (j.location ? ' in ' + j.location : '') + (j.workMode ? ', ' + j.workMode : '')
+      + (j.match ? ', suits you' : '') + (j.applied ? ', already applied' : '');
+  }).join('. ');
+}
+
+async function botReadJobs(){
+  show('jobs'); await loadJobs();
+  var list = visibleJobs();
+  if (!list.length) { await say('There are no jobs right now.'); return; }
+  await say('There are ' + list.length + ' jobs. ' + describeJobs(list, 5) + '. To apply, say for example apply for the first job.');
+}
+
+async function botSearch(term){
+  show('jobs'); await loadJobs();
+  $('q').value = term || ''; renderJobs();
+  var list = visibleJobs();
+  if (!list.length) { await say('I found no jobs' + (term ? ' for ' + term : '') + '.'); return; }
+  await say('I found ' + list.length + ' jobs' + (term ? ' for ' + term : '') + '. ' + describeJobs(list, 5) + '.');
+}
+
+// Find a job on the screen from words like first, second, 3 or part of the title
+function findJob(ref){
+  var list = visibleJobs();
+  ref = String(ref || '').toLowerCase().replace(/[.,!?]/g, '').replace(/\b(the|job|one|number)\b/g, '').trim();
+  var ord = { first:0, '1st':0, second:1, '2nd':1, third:2, '3rd':2, fourth:3, '4th':3, fifth:4, '5th':4,
+              '1':0, '2':1, '3':2, '4':3, '5':4, '6':5, '7':6, '8':7, '9':8 };
+  var word = ref.split(/\s+/)[0];
+  if (Object.prototype.hasOwnProperty.call(ord, word)) return list[ord[word]] || null;
+  if (!ref) return list.length === 1 ? list[0] : null;
+  return list.filter(function(j){
+    var title = j.title.toLowerCase();
+    return title.indexOf(ref) >= 0 || ref.indexOf(title) >= 0;
+  })[0] || null;
+}
+
+async function botApply(ref){
+  show('jobs'); await loadJobs();
+  var job = findJob(ref);
+  if (!job) { await say('I could not find that job. Say read jobs to hear the list, then say for example apply for the first job.'); return; }
+  if (job.applied) { await say('You have already applied for ' + job.title + '.'); return; }
+  await say('Do you want to apply for ' + job.title + (job.location ? ' in ' + job.location : '') + '? Say yes or no.');
+  var c = (await listenOnce()).toLowerCase().replace(/[.,!?]/g, '').trim();
+  if (!YES.test(c)) { await say('Okay, I did not apply.'); return; }
+  var res = await fetch('/api/seeker/apply/' + job.id, { method: 'POST' });
+  var d = {}; try { d = await res.json(); } catch (e) {}
+  await say((d.message || (res.ok ? 'Applied.' : 'Could not apply.')) + ' ' + job.title);
+  loadJobs(); loadCount();
+}
+
+async function botApps(){
+  show('apps');
+  try {
+    var list = await (await fetch('/api/seeker/applications')).json();
+    if (!list.length) { await say('You have not applied for any job yet.'); return; }
+    var s = list.slice(0, 5).map(function(a){ return a.jobTitle + ', ' + a.status.replace('_', ' '); }).join('. ');
+    await say('You have ' + list.length + ' applications. ' + s + '.');
+  } catch (e) { await say('Could not load your applications.'); }
+}
+
+async function botNotes(){
+  show('notes');
+  try {
+    var list = await (await fetch('/api/notifications/' + user.id)).json();
+    if (!list.length) { await say('You have no notifications.'); return; }
+    var s = list.slice(0, 5).map(function(n){ return n.message; }).join('. ');
+    await say('You have ' + list.length + ' notifications. ' + s + '.');
+  } catch (e) { await say('Could not load notifications.'); }
+}
+
+/* ---------- Profile by voice ---------- */
+var LABELS = { fullName:'full name', phone:'phone number', disabilityType:'disability type',
+               accommodationNeeds:'accommodation needs', education:'education', skills:'skills' };
+
+async function botReadProfile(){
+  var parts = F.map(function(k){ return LABELS[k] + ': ' + (getField(k) || 'not filled'); });
+  await say('Your profile. ' + parts.join('. ') + '.');
+}
+
+async function botSave(){
+  var ok = await saveProfile();
+  await say(ok ? 'Your profile is saved.' : 'Sorry, I could not save your profile. Please try again.');
+  return ok;
+}
+
+// Questions for each profile field
+var FIELD_ASK = {
+  fullName: { q: 'What is your full name? You can say it normally, or spell it letter by letter.', o: NAME_OPTS_P() },
+  phone: { q: 'What is your phone number? Say the digits one by one.', o: PHONE_OPTS_P() },
+  disabilityType: { q: 'What is your disability type? You can say more than one, for example visual and hearing. The types are visual, hearing, mobility, speech, or other.', o: DISABILITY_OPTS_P() },
+  accommodationNeeds: { q: 'What workplace accommodations do you need? For example screen reader, wheelchair access, or flexible hours.', o: {} },
+  education: { q: 'What is your highest education? For example tenth standard, twelfth, diploma, or degree.', o: {} },
+  skills: { q: 'What are your skills? Say them separated by the word and. For example computer typing and customer service.',
+            o: { clean: function(a){ return a.replace(/\band\b/gi, ',').replace(/\s*,\s*/g, ', ').replace(/^[,\s]+|[,\s]+$/g, ''); } } }
+};
+
+async function askProfileField(field, mention){
+  var f = FIELD_ASK[field];
+  var cur = getField(field);
+  var q = f.q + (mention && cur ? ' Your current answer is ' + cur + '. Say skip to keep it.' : '');
+  var v = await askField(q, f.o);
+  if (v) {
+    setField(field, v);
+    return true;
+  }
+  return false;
+}
+
+async function botUpdateField(field){
+  if (!field || !FIELD_ASK[field]) { await say('Which detail do you want to change? Your name, phone, disability type, accommodation needs, education, or skills?'); return; }
+  var changed = await askProfileField(field, true);
+  if (changed) await botSave(); else await say('Okay, I kept it as it was.');
+}
+
+async function botFillProfile(){
+  await say('Let us fill your profile. I will ask one question at a time. Say skip to keep what you already have, or cancel to stop.');
+  for (var i = 0; i < F.length; i++) { await askProfileField(F[i], true); }
+  await botSave();
+}
+
+/* ---------- Helpers for questions ---------- */
+async function ask(q){
+  for (var i = 0; i < 3; i++) {
+    await say(i === 0 ? q : 'I did not hear you. ' + q);
+    var t = await listenOnce();
+    if (t) return t;
+  }
+  return '';
+}
+
+// Ask one question, read the answer back (and spell it if asked),
+// and repeat until the user says yes.
+async function askField(q, o){
+  o = o || {};
+  while (true) {
+    var a = await ask(q);
+    if (!a) { await say('I could not hear an answer, so I will skip this.'); return ''; }
+    var low = a.toLowerCase().replace(/[.,!?]/g, '').trim();
+    if (/^cancel/.test(low)) throw 'cancel';
+    if (/^skip/.test(low)) return '';
+    var v = o.clean ? o.clean(a) : a.trim();
+    if (o.valid && !o.valid(v)) { await say(o.invalid || 'That does not look right.'); continue; }
+    var shown = o.read ? o.read(v) : v;
+    await say('I heard: ' + shown + '.');
+    var ok = null;
+    while (ok === null) {
+      if (o.spell) await say('Spelled letter by letter: ' + o.spell(v) + '.');
+      await say(o.spell
+        ? 'Is that correct? Say yes or no. Say spell to hear the spelling again.'
+        : 'Is that correct? Say yes or no. Say repeat to hear it again.');
+      var c = (await listenOnce()).toLowerCase().replace(/[.,!?]/g, '').trim();
+      if (YES.test(c)) ok = true;
+      else if (/^cancel/.test(c)) throw 'cancel';
+      else if (/^(spell|repeat|again)/.test(c)) {
+        ok = null;
+        if (!o.spell) await say('I heard: ' + shown + '.');
+      }
+      else ok = false;
+    }
+    if (ok) return v;
+    await say('Okay, let us try again.');
+  }
+}
+
+function spellOut(v){
+  var NAMES = { '.':'dot', '_':'underscore', '-':'dash', '@':'at', ' ':'space', ',':'comma', "'":'apostrophe' };
+  return v.split('').map(function(c){
+    if (NAMES[c]) return NAMES[c];
+    return c.toUpperCase();
+  }).join(', ');
+}
+
+// Spoken letters and digits to characters
+var SPOKEN = {
+  zero:'0', one:'1', won:'1', two:'2', 'to':'2', too:'2', three:'3', four:'4', 'for':'4', five:'5', six:'6', seven:'7', eight:'8', ate:'8', nine:'9',
+  bee:'b', be:'b', see:'c', sea:'c', cee:'c', dee:'d', ee:'e', eff:'f', gee:'g', aitch:'h', eye:'i', jay:'j', kay:'k', el:'l', ell:'l', em:'m', en:'n', oh:'o',
+  pee:'p', queue:'q', cue:'q', are:'r', ess:'s', tea:'t', tee:'t', you:'u', vee:'v', ex:'x', why:'y', zee:'z', zed:'z'
+};
+
+function PHONE_OPTS_P(){
+  return {
+    clean: function(a){
+      var out = '';
+      a.toLowerCase().replace(/[.,!?]/g, ' ').split(/\s+/).forEach(function(tk){
+        if (/^\d+$/.test(tk)) out += tk;
+        else if (Object.prototype.hasOwnProperty.call(SPOKEN, tk) && /^\d$/.test(SPOKEN[tk])) out += SPOKEN[tk];
+      });
+      return out;
+    },
+    valid: function(v){ return v.length >= 10; },
+    invalid: 'I need at least ten digits. Please say the digits one by one.',
+    read: function(v){ return v.split('').join(', '); }
+  };
+}
+
+// A name can be said normally ("John Smith") or spelled ("J O H N space S M I T H")
+function nameClean(a){
+  var tokens = a.toLowerCase().replace(/[.,!?]/g, ' ').split(/\s+/).filter(Boolean);
+  function letterish(tk){
+    if (tk === 'space') return true;
+    if (tk.length === 1 && /[a-z]/.test(tk)) return true;
+    return Object.prototype.hasOwnProperty.call(SPOKEN, tk) && /^[a-z]$/.test(SPOKEN[tk]);
+  }
+  var spelled = tokens.length >= 2 && tokens.every(letterish);
+  var words;
+  if (spelled) {
+    words = [];
+    var cur = '';
+    tokens.forEach(function(tk){
+      if (tk === 'space') { if (cur) words.push(cur); cur = ''; }
+      else cur += (tk.length === 1 ? tk : SPOKEN[tk]);
+    });
+    if (cur) words.push(cur);
+  } else {
+    words = tokens;
+  }
+  return words.map(function(w){ return w.charAt(0).toUpperCase() + w.slice(1); }).join(' ');
+}
+function NAME_OPTS_P(){
+  return {
+    clean: nameClean,
+    valid: function(v){ return v.length >= 2; },
+    invalid: 'I did not catch a name. Please say it again.',
+    spell: spellOut
+  };
+}
+
+// Maps what the user says to one or more disability types, for example "Visual, Hearing"
+function matchDisability(a){
+  var l = a.toLowerCase(), out = [];
+  if (/visual|blind|sight|vision/.test(l)) out.push('Visual');
+  if (/hearing|deaf/.test(l)) out.push('Hearing');
+  if (/mobility|physical|wheelchair|walk|limb|movement/.test(l)) out.push('Mobility');
+  if (/speech|speak|mute/.test(l)) out.push('Speech');
+  if (/other|intellectual|learning/.test(l)) out.push('Other');
+  return out.join(', ');
+}
+function DISABILITY_OPTS_P(){
+  return {
+    clean: matchDisability,
+    valid: function(v){ return !!v; },
+    invalid: 'Please say one or more of: visual, hearing, mobility, speech, or other.'
+  };
+}
+
+updateUi();
+
+/* ---------- Start when the person first touches the page ---------- */
+function onFirstTouch(e){
+  if (talking || introDone) return;
+  var t = e.target;
+  if (e.type === 'keydown') {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'Escape'].indexOf(e.key) >= 0) return;
+    if (t && t.closest && t.closest('input, textarea, select, button, a')) return;
+  } else {
+    if (t && t.closest && t.closest('input, textarea, select, button, a, #botPanel')) return;
+  }
+  openBot(); startTalk();
+}
+document.addEventListener('keydown', onFirstTouch);
+document.addEventListener('click', onFirstTouch);
+document.addEventListener('touchstart', onFirstTouch);
+
+/* ---------- Stop the voice with Space or a click ---------- */
+function skipSpeech(){
+  speakId++;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+}
+function isSpeaking(){
+  return talking && window.speechSynthesis && speechSynthesis.speaking;
+}
+var INTERACTIVE = 'input, textarea, select, button, a, label';
+
+document.addEventListener('keydown', function(e){
+  if (e.key !== ' ' && e.code !== 'Space') return;
+  if (e.target && e.target.closest && e.target.closest(INTERACTIVE)) return;
+  if (!isSpeaking()) return;
+  e.preventDefault();
+  skipSpeech();
+});
+document.addEventListener('click', function(e){
+  if (e.target && e.target.closest && e.target.closest(INTERACTIVE)) return;
+  if (!isSpeaking()) return;
+  skipSpeech();
+});
+
+window.addEventListener('load', function(){
+  openBot();
+  $('botState').textContent = 'Welcome. To talk to AbleBot, press Enter or click on an empty part of the page. Or press Alt + B.';
+});
+
+show('profile'); loadProfile(); loadCount();
+setInterval(loadCount, 30000);
+</script>
+</body>
+</html>
