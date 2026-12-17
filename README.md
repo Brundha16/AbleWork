@@ -1,28 +1,29 @@
 # AbleWork
 
-[One or two sentences on what AbleWork does and who it's for.]
+\[One or two sentences on what AbleWork does and who it's for.]
 
 ## Features
 
-- [Feature 1]
-- [Feature 2]
-- [Feature 3]
+* \- User registration and login
+* \- Create and manage profiles
+* \- Post and browse job listings
 
 ## Tech Stack
 
-- Java [version]
-- Maven
-- [Spring Boot / database / other tools]
+* Java \[version]
+* Maven
+* \[Spring Boot / database / other tools]
 
 ## How to Run
 
 1. Clone the repo:
-   git clone https://github.com/Brundha16/AbleWork.git
+git clone https://github.com/Brundha16/AbleWork.git
 2. Go into the folder:
-   cd AbleWork
+cd AbleWork
 3. Run the app:
-   mvnw spring-boot:run
+mvnw spring-boot:run
 
 ## Author
 
 Brundha
+
